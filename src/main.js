@@ -1,8 +1,8 @@
-// src/main.js — Nusa Politik 2.0 (Fasa 1: Teras). Kitaran: tindakan (AP) -> Bulan Seterusnya -> Pemilihan Parti setiap 3 tahun.
+// src/main.js — Nusa Politik 2.0 (Fasa 2: Pemilihan Parti Sebenar). Kitaran: tindakan (AP) -> Bulan Seterusnya -> Pemilihan Parti setiap 3 tahun.
 import { store } from "./core/store.js";
 import { bulanSeterusnya } from "./core/turn.js";
 import * as EL from "./core/election.js";
-import { executePartyAction } from "./engines/engineRouter.js";
+import { executePartyAction, executeKempen, pilihSlate } from "./engines/engineRouter.js";
 import { setLang, getLang, t } from "./i18n/i18n.js";
 import { renderHud } from "./ui/hud.js";
 import { renderParty } from "./ui/party.js";
@@ -29,6 +29,8 @@ document.addEventListener("click", (e) => {
   if (act !== "baharu") ui.sahkan = false;
   if (act === "next") store.update(s => bulanSeterusnya(s));
   else if (act === "aksi") executePartyAction(b.dataset.id);
+  else if (act === "kempen") executeKempen(b.dataset.id);
+  else if (act === "slate") pilihSlate(b.dataset.v);
   else if (act === "daftar") store.update(s => EL.daftar(s));
   else if (act === "tab") { ui.tab = b.dataset.v; ui.mesej = ""; lukis(); window.scrollTo(0, 0); }
   else if (act === "lang") { setLang(b.dataset.v); lukis(); }

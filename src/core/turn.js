@@ -2,6 +2,7 @@
 import { PARTIES } from "../data/parties.js";
 import { engineFor } from "../engines/engineRouter.js";
 import * as EL from "./election.js";
+import * as CT from "./contest.js";
 
 export const CONFIG = {
   ELAUN: 12000,
@@ -34,5 +35,6 @@ export function bulanSeterusnya(s, rng = Math.random) {
   p.ap = p.apMax; p.personalFunds += CONFIG.ELAUN;
   const R = engineFor(p.partyId).REFILL; pi.primaryCurrency += R.primary; pi.secondaryCurrency += R.secondary;
   berita("berita.bulan", { elaun: CONFIG.ELAUN, mi: s.meta.monthIdx, y: s.meta.year });
+  if (EL.bolehKempen(s) && s.player.rankIdx === cfg.ranks.length - 1) CT.sedia(s, s.player.rankIdx, true);   // mempertahankan: kempen dibuka automatik
   EL.proses(s, rng);
 }

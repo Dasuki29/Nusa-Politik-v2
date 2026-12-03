@@ -1,4 +1,4 @@
-// tools/ujian-pelayar.mjs — ujian pelayar Fasa 1 (node tools/ujian-pelayar.mjs; SHOT=/tmp/x.png untuk tangkap skrin).
+// tools/ujian-pelayar.mjs — ujian pelayar Fasa 1–2 (node tools/ujian-pelayar.mjs; SHOT=/tmp/x.png untuk tangkap skrin).
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { createRequire } from "node:module";
 const require = createRequire(import.meta.url); const { chromium } = require("playwright");
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -21,6 +21,30 @@ for (const tab of ["kronik", "profil", "tetapan"]) { await pg.click(`#tabs [data
 await pg.click('#tabs [data-v="tetapan"]'); await pg.selectOption("#baharu-parti", "PAS"); await pg.click('[data-act="baharu"]'); await pg.click('[data-act="baharu"]');
 semak(/PAS/.test(await pg.innerText("#panel-parti")), "permainan baharu PAS");
 await pg.click('#hud [data-act="lang"][data-v="bm"]');
+
+// ---------- Fasa 2: pertandingan, kempen, keputusan, pimpinan (setiap enjin) ----------
+for (const [pid, kempen, slate] of [["UMNO", "JELAJAH_PERWAKILAN"], ["PKR", "GERAK_SLATE", true], ["PAS", "ZIARAH_ULAMAK"], ["GPS", "HIMPUN_BLOK"]]) {
+  await pg.click('#tabs [data-v="tetapan"]'); await pg.selectOption("#baharu-parti", pid); await pg.click('[data-act="baharu"]'); await pg.click('[data-act="baharu"]');
+  await pg.evaluate((pid) => { const s = JSON.parse(localStorage.getItem("nusa2_simpan")); s.meta.year = 2027; s.meta.monthIdx = 11; s.player.rankIdx = 1; s.partyInternal.internalStanding = 75; s.partyInternal.secondaryCurrency = pid === "GPS" ? 10 : 40; localStorage.setItem("nusa2_simpan", JSON.stringify(s)); }, pid);
+  await pg.reload(); await pg.waitForSelector("#hud .logo");
+  await pg.click('[data-act="daftar"]'); await pg.waitForSelector("#panel-parti .calon");
+  semak(await pg.locator("#panel-parti .jb").count() === 1, pid + ": bar julat");
+  if (slate) { semak(await pg.locator('[data-act="kempen"][data-id="GERAK_SLATE"]').isDisabled(), "PKR: slate dahulu"); await pg.click('[data-act="slate"][data-v="A"]'); }
+  const sebelum = await pg.innerText("#panel-parti .calon"); await pg.click(`[data-act="kempen"][data-id="${kempen}"]`);
+  semak(slate || sebelum !== await pg.innerText("#panel-parti .calon"), pid + ": kempen menambah kekuatan");
+  semak(await pg.evaluate(() => document.documentElement.scrollWidth <= 390), pid + ": lebar kad pertandingan");
+  if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT.replace(".png", `-${pid}.png`), fullPage: true });
+  await pg.click('#hud [data-act="lang"][data-v="en"]'); const tx = await pg.innerText("#panel-parti");
+  const b3 = tx.match(/\b(Kekuatan|Peluang|kerusi|calon|perwakilan|Kempen|Anda|Sertai|kuasa|Restu|Skor)\b/g); semak(!b3, `BM bocor (${pid} pertandingan): ` + JSON.stringify(b3));
+  await pg.click('#hud [data-act="lang"][data-v="bm"]');
+  for (let i = 0; i < 5; i++) await pg.click('[data-act="next"]');
+  semak(/Keputusan/.test(await pg.innerText("#panel-parti")) && /Barisan Pimpinan/.test(await pg.innerText("#panel-parti")), pid + ": kad keputusan & pimpinan");
+  if (pid !== "GPS") semak(await pg.locator("#panel-parti .kep").count() === 1, pid + ": jadual undi");
+  await pg.click('#hud [data-act="lang"][data-v="en"]'); const tk = await pg.innerText("#panel-parti");
+  const b4 = tk.match(/\b(Keputusan|Calon|Undi|MENANG|pemilih|Barisan|rekaan)\b/g); semak(!b4, `BM bocor (${pid} keputusan): ` + JSON.stringify(b4));
+  if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT.replace(".png", `-${pid}-kep.png`), fullPage: true });
+  await pg.click('#hud [data-act="lang"][data-v="bm"]');
+}
 if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT, fullPage: true });
 semak(!err.length, "Ralat JavaScript: " + err.length + " " + JSON.stringify(err));
 await br.close(); srv.close();

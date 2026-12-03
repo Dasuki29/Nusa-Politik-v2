@@ -76,6 +76,19 @@
     #tabs { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg-card); border-top: 1px solid var(--border); padding: 6px max(6px, calc((100vw - 640px) / 2)) calc(6px + env(safe-area-inset-bottom)); z-index: 10; }
     #tabs button { border: 0; background: transparent; font-size: .72rem; color: var(--text-muted); padding: 4px; }
     #tabs button.on { color: var(--accent); }
+    /* Fasa 2: pertandingan */
+    .calon { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: .8rem; margin-top: 6px; }
+    .calon span:nth-child(even) { text-align: right; white-space: nowrap; }
+    .me { color: var(--accent); font-weight: 700; }
+    .jb { height: 10px; border-radius: 5px; background: #0f172a; position: relative; margin: 6px 0; }
+    .jb i { position: absolute; top: 0; bottom: 0; border-radius: 5px; opacity: .8; }
+    .jb b { position: absolute; top: -3px; width: 3px; height: 16px; background: #fff; }
+    .lbl { padding: 2px 8px; border-radius: 6px; font-size: .78rem; }
+    .lbl.selesa { background: rgba(34,197,94,.2); } .lbl.seimbang { background: rgba(245,158,11,.2); } .lbl.sukar { background: rgba(239,68,68,.2); }
+    .kep { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 10px; font-size: .8rem; margin-top: 8px; }
+    .kep .w { color: var(--success); } .kep .me { color: var(--accent); }
+    .slate { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .ket { font-size: .75rem; color: var(--text-muted); margin-top: 4px; }
   </style>
 </head>
 <body>

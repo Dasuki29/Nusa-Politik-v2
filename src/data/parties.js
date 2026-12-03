@@ -28,14 +28,14 @@ export const PARTIES = {
     fullName: R("Parti Keadilan Rakyat"),
     coalition: "PH", color: "#0284c7", baseEngine: "CADRE_MERITOCRACY",
     constitutionTitle: R("Perlembagaan KEADILAN (Satu Ahli Satu Undi)", "KEADILAN Constitution (One Member One Vote)"),
-    internalElectionLabel: R("Undian terus semua ahli (slate)", "Direct member vote (slates)"),
+    internalElectionLabel: R("Cabang: satu ahli satu undi · Pusat: perwakilan ikut saiz cabang (slate)", "Cabang: one member one vote · Central: delegates weighted by cabang size (slates)"),
     primaryCurrencyLabel: R("Momentum Reformasi", "Reformasi Momentum"),
     secondaryCurrencyLabel: R("Kuasa Slate (Cai)", "Slate (Cai) Power"),
     termLimit: 3,
     ranks: [R("Ketua Ranting", "Ranting Chief"), R("Ketua Cabang", "Cabang Chief"), R("Ahli Majlis Pimpinan Pusat (MPP)", "Central Leadership Council Member (MPP)"), R("Naib Presiden", "Vice-President"), R("Timbalan Presiden", "Deputy President"), R("Presiden KEADILAN", "KEADILAN President")],
     constitutionSummary: R(
-      "Setiap ahli berdaftar mengundi terus dalam pemilihan parti, mencetuskan pertembungan slate seluruh negara. Jawatan Presiden dihadkan kepada 3 penggal.",
-      "Every registered member votes directly in party elections, triggering nationwide slate battles. The presidency is capped at 3 terms."),
+      "Ahli mengundi terus (satu ahli satu undi) di peringkat cabang; sejak pindaan Disember 2024, jawatan pusat (Presiden, Timbalan, Naib Presiden, MPP) diundi perwakilan ikut saiz cabang. Pertembungan slate menentukan keputusan. Jawatan Presiden dihadkan kepada 3 penggal.",
+      "Members vote directly (one member one vote) at cabang level; since the December 2024 amendment, central posts (President, Deputy, Vice-Presidents, MPP) are elected by delegates weighted by cabang size. Slate battles decide outcomes. The presidency is capped at 3 terms."),
     lockedActions: ["NO_CONTEST_MOTION", "DIRECT_CASH_PATRONAGE"],
     modifiers: { mixedSeatBonus: 1.25, internalSplitPenalty: 1.5, coalitionFrictionMultiplier: 1.1 }
   },
@@ -163,8 +163,24 @@ export const PARTIES = {
   }
 };
 
+// Fasa 2: kerusi setiap pangkat (indeks = pangkat; pangkat 0 ialah titik mula, tidak dipertandingkan),
+// bilangan pemilih (⚠️ nilai permainan) dan komuniti untuk nama NPC rekaan.
+const F2 = {
+  UMNO:    { kerusi: [1, 20, 1, 25, 1, 1], pemilih: [0, 92, 92, 2600, 2600, 2600], komuniti: { melayu: 1 } },
+  PKR:     { kerusi: [1, 1, 20, 4, 1, 1],  pemilih: [0, 400, 2200, 2200, 2200, 2200], komuniti: { melayu: 0.55, india: 0.25, cina: 0.2 } },   // ⚠️ MPP ~20; 4 Naib Presiden
+  DAP:     { kerusi: [1, 15, 1, 30, 1, 1], pemilih: [0, 120, 15, 4000, 30, 30], komuniti: { cina: 0.65, india: 0.2, melayu: 0.15 } },   // Pengerusi & SU Agung dipilih CEC
+  PAS:     { kerusi: [1, 1, 1, 18, 1, 1],  pemilih: [0, 150, 150, 1300, 1300, 1300], komuniti: { melayu: 1 } },   // ⚠️ AJK Pusat ~18
+  BERSATU: { kerusi: [1, 1, 1, 20, 1, 1],  pemilih: [0, 80, 80, 1800, 1800, 1800], komuniti: { melayu: 1 } },     // ⚠️ MPT ~20
+  AMANAH:  { kerusi: [1, 1, 1, 27, 1, 1],  pemilih: [0, 100, 100, 1500, 1500, 1500], komuniti: { melayu: 1 } },
+  GPS:     { kerusi: [1, 1, 20, 4, 1, 1],  pemilih: [0, 200, 800, 800, 800, 800], komuniti: { melayu: 0.5, dayak: 0.4, cina: 0.1 } },   // ⚠️
+  GRS:     { kerusi: [1, 1, 20, 4, 1, 1],  pemilih: [0, 200, 800, 800, 800, 800], komuniti: { kadazan: 0.6, melayu: 0.4 } },   // ⚠️
+  WARISAN: { kerusi: [1, 1, 20, 4, 1, 1],  pemilih: [0, 200, 800, 800, 800, 800], komuniti: { melayu: 0.5, kadazan: 0.4, cina: 0.1 } }   // ⚠️
+};
+for (const [id, x] of Object.entries(F2)) Object.assign(PARTIES[id], x);
+
 /* SUMBER (disemak 3 Dis 2026):
    - PKR had 3 penggal Presiden: https://www.malaysiakini.com/news/725142
    - DAP had 3 penggal Setiausaha Agung: https://www.malaysiakini.com/news/16406
    - AMANAH 27 ahli JKP; Presiden penggal ketiga & terakhir: https://malaysia.news.yahoo.com/amanah-polls-2023-mat-sabu-122113935.html
+   - PKR pindaan Dis 2024 (perwakilan untuk jawatan pusat, OMOV kekal di cabang) (laporan media Dis 2024 & pemilihan 2025)
    - BERSATU (2016) Presiden & Pengerusi 3 penggal: https://www.thestar.com.my/news/nation/2016/08/09/bersatu-term-limits-youth-constitution */

@@ -1,7 +1,8 @@
 // src/core/store.js — stor keadaan reaktif + simpanan automatik (Fasa 1).
 import { PARTIES } from "../data/parties.js";
+import { pimpinanBaharu } from "./contest.js";
 
-export const VERSI = "2.1.0";
+export const VERSI = "2.2.0";
 const KUNCI = "nusa2_simpan";
 
 export function keadaanBaharu(partyId = "UMNO", name = "Ahmad Razak") {
@@ -11,8 +12,17 @@ export function keadaanBaharu(partyId = "UMNO", name = "Ahmad Razak") {
     partyInternal: { primaryCurrency: 25, secondaryCurrency: 30, internalStanding: 15, noContest: null },
     election: { year: 2028, month: 4, daftar: false },
     parliament: { rulingCoalition: ["PH", "BN", "GPS", "GRS"], oppositionCoalition: ["PN"], pmApproval: 62, majoritySeats: 147, nextElectionTurns: 48 },
+    pimpinan: pimpinanBaharu(partyId, name), keputusan: null,
     newsFeed: [{ k: "berita.mula", v: { parti: PARTIES[partyId].shortName }, turn: 1 }]
   };
+}
+
+/** Migrasi simpanan lama (2.1.x): isi medan Fasa 2. */
+function migrasi(x) {
+  if (!x.pimpinan) x.pimpinan = pimpinanBaharu(x.player.partyId, x.player.name);
+  if (!("keputusan" in x)) x.keputusan = null;
+  x.meta.version = VERSI;
+  return x;
 }
 
 function sah(x) {
@@ -24,7 +34,7 @@ class GameStore {
     this.listeners = new Set();
     let s = null;
     try { s = JSON.parse(localStorage.getItem(KUNCI) || "null"); } catch (_) { s = null; }
-    this.state = sah(s) ? s : keadaanBaharu();
+    this.state = sah(s) ? migrasi(s) : keadaanBaharu();
     this.simpan();
   }
   getState() { return this.state; }
@@ -38,7 +48,7 @@ class GameStore {
   importJSON(teks) {
     let s; try { s = JSON.parse(teks); } catch (_) { return false; }
     if (!sah(s)) return false;
-    this.state = s; this.simpan(); this.notify(); return true;
+    this.state = migrasi(s); this.simpan(); this.notify(); return true;
   }
   baharu(partyId, name) { this.state = keadaanBaharu(partyId, name); this.simpan(); this.notify(); }
 }

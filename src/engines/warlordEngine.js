@@ -8,3 +8,10 @@ export const ACTIONS = [
   // Usul Tiada Pertandingan: pangkat 2 teratas; pertahankan jawatan tanpa pertandingan pada Pemilihan Parti seterusnya
   { id: "NO_CONTEST_MOTION", cost: { primary: 25, ap: 2 }, effect: { standing: 22, rep: -5 }, cond: "nearTop", flag: "noContest" }
 ];
+
+// Fasa 2: Kempen Pemilihan (6 bulan sebelum, selepas mendaftar / ketika mempertahankan).
+// cenderung = % perwakilan yang cenderung kepada pemain; kempen = mata kekuatan (had 15).
+export const KEMPEN = [
+  { id: "JELAJAH_PERWAKILAN", cost: { primary: 8, ap: 2 }, effect: { cenderung: 6.5, kempen: 2 } },
+  { id: "PAKATAN_PENYANDANG", cost: { secondary: 10, ap: 1 }, effect: { kempen: 3, sprm: 3 } }
+];

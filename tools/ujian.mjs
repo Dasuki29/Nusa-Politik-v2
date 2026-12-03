@@ -51,15 +51,15 @@ ujian("Pemilihan Parti: daftar dalam tetingkap, menang naik pangkat, kitaran 3 t
 });
 ujian("kalah pemilihan: Kedudukan −15, pangkat kekal", () => {
   store.baharu("UMNO", "Uji"); const s = store.getState();
-  store.update(x => { x.meta.year = 2028; x.meta.monthIdx = 3; x.partyInternal.internalStanding = 60; x.election.daftar = true; });
-  majuN(1, () => 0.999); sama(s.player.rankIdx, 0); sama(s.partyInternal.internalStanding, 45);
+  store.update(x => { x.meta.year = 2028; x.meta.monthIdx = 3; x.partyInternal.internalStanding = 30; x.election.daftar = true; });
+  majuN(1, () => 0.999); sama(s.player.rankIdx, 0); sama(s.partyInternal.internalStanding, 15); betul(s.keputusan && !s.keputusan.menang, "kad keputusan");
 });
 ujian("penggal dikira setiap pemilihan (bukan setiap klik) & had penggal PKR = 3", () => {
   store.baharu("PKR", "Uji"); const s = store.getState();
-  store.update(x => { x.player.rankIdx = 5; x.player.termsServed = 1; x.partyInternal.internalStanding = 100; });
+  store.update(x => { x.player.rankIdx = 5; x.player.termsServed = 1; x.partyInternal.internalStanding = 100; x.player.reputation = 100; });
   for (let i = 0; i < 20; i++) ER.executePartyAction("CADRE_ORGANIZING"); sama(s.player.termsServed, 1, "klik tidak menambah penggal");
   store.update(x => { x.meta.year = 2028; x.meta.monthIdx = 3; }); majuN(1, () => 0.01); sama(s.player.termsServed, 2);
-  store.update(x => { x.meta.year = 2031; x.meta.monthIdx = 3; }); majuN(1, () => 0.01); sama(s.player.termsServed, 3);
+  store.update(x => { x.meta.year = 2031; x.meta.monthIdx = 3; x.partyInternal.internalStanding = 100; x.player.reputation = 100; }); majuN(1, () => 0.01); sama(s.player.termsServed, 3);
   sama(EL.status(s).jenis, "had_penggal"); store.update(x => { x.meta.year = 2034; x.meta.monthIdx = 3; }); majuN(1, () => 0.01); betul(s.player.adviser, "Penasihat Parti");
 });
 ujian("Usul Tiada Pertandingan: pertahan tanpa lawan", () => {
@@ -82,5 +82,55 @@ ujian("simpanan automatik & import/eksport", () => {
 ujian("i18n: berita & templat", () => {
   setLang("en"); sama(t("pil.daftar"), "Register to contest"); betul(t("berita.menang", { parti: "UMNO", jawatan: { bm: "Ketua Bahagian", en: "Division Chief" } }).includes("Division Chief"));
   setLang("bm"); betul(t("berita.menang", { parti: "UMNO", jawatan: { bm: "Ketua Bahagian", en: "x" } }).includes("Ketua Bahagian"));
+});
+
+// ---------- Fasa 2: Pemilihan Parti Sebenar ----------
+const CT = await import("../src/core/contest.js");
+const NPC = await import("../src/core/npc.js");
+ujian("NPC: nama rekaan, berbenih & tiada nama ahli politik sebenar", () => {
+  const a = NPC.namaNPC(NPC.rngBenih("x"), { melayu: 1 }, 3), b = NPC.namaNPC(NPC.rngBenih("x"), { melayu: 1 }, 3); sama(a, b, "berbenih");
+  const r = NPC.rngBenih("y"); for (let i = 0; i < 400; i++) { const n = NPC.namaNPC(r, { melayu: .3, cina: .2, india: .2, dayak: .15, kadazan: .15 }, 5); betul(!/Anwar|Zahid|Muhyiddin|Najib|Lim Guan Eng|Anthony Loke|Hadi Awang|Abang Johari|Hajiji|Shafie Apdal/.test(n), n); }
+});
+ujian("pertandingan: pesaing stabil sepanjang bulan, kerusi berbilang MKT 25", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState();
+  const a = CT.bina(s, 3), b = CT.bina(s, 3); sama(JSON.stringify(a.calon), JSON.stringify(b.calon)); sama(a.kerusi, 25); betul(a.calon.length > 25);
+  const r = CT.undi(a, NPC.rngBenih("z")); sama(r.jadual.filter(c => c.menang).length, 25); betul(r.jadual.reduce((x, c) => x + c.undi, 0) > 2500);
+});
+ujian("peluang + julat: kekuatan tinggi > kekuatan rendah; julat mengandungi peluang", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState();
+  store.update(x => { x.meta.year = 2027; x.meta.monthIdx = 11; x.partyInternal.internalStanding = 70; x.player.rankIdx = 1; x.election.daftar = true; });
+  const rendah = EL.status(s); store.update(x => { x.partyInternal.internalStanding = 100; x.player.reputation = 90; }); const tinggi = EL.status(s);
+  betul(tinggi.peluang > rendah.peluang, `${tinggi.peluang} > ${rendah.peluang}`); betul(rendah.julat[0] <= rendah.peluang && rendah.peluang <= rendah.julat[1]);
+});
+ujian("Warlord: kempen hanya dalam tetingkap; Jelajah tambah perwakilan cenderung", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState(); sama(ER.senaraiKempen(s).length, 0, "di luar tetingkap");
+  store.update(x => { x.meta.year = 2027; x.meta.monthIdx = 11; x.partyInternal.internalStanding = 60; }); store.update(x => EL.daftar(x));
+  sama(ER.senaraiKempen(s).length, 2); const c = s.election.cenderung, k0 = CT.kekuatanPemain(s);
+  betul(ER.executeKempen("JELAJAH_PERWAKILAN").ok); betul(s.election.cenderung > c); betul(CT.kekuatanPemain(s) > k0);
+});
+ujian("Kader: slate wajib dipilih sebelum Gerak Slate; sekali sahaja", () => {
+  store.baharu("PKR", "Uji"); const s = store.getState();
+  store.update(x => { x.meta.year = 2027; x.meta.monthIdx = 11; x.partyInternal.internalStanding = 60; }); store.update(x => EL.daftar(x));
+  betul(!ER.executeKempen("GERAK_SLATE").ok, "perlu slate"); betul(ER.pilihSlate("A")); betul(!ER.pilihSlate("B"), "sekali");
+  const k = s.election.slate.kuasa.A; betul(ER.executeKempen("GERAK_SLATE").ok); sama(s.election.slate.kuasa.A, k + 4);
+});
+ujian("Syura: tapisan Restu Ulamak & adab mencabar penyandang", () => {
+  store.baharu("PAS", "Uji"); const s = store.getState();
+  store.update(x => { x.meta.year = 2027; x.meta.monthIdx = 11; x.partyInternal.internalStanding = 95; x.player.rankIdx = 3; x.partyInternal.secondaryCurrency = 20; });
+  sama(EL.status(s).jenis, "tapisan"); store.update(x => { x.partyInternal.secondaryCurrency = 60; }); sama(EL.status(s).jenis, "layak");
+  store.update(x => EL.daftar(x)); sama(s.election.adab, CT.CONFIG.ADAB); sama(s.partyInternal.secondaryCurrency, 50);
+});
+ujian("Penentu Serantau: senarai konsensus tanpa pertandingan; pertandingan terbuka Kedudukan −5", () => {
+  store.baharu("GPS", "Uji"); const s = store.getState();
+  store.update(x => { x.meta.year = 2028; x.meta.monthIdx = 3; x.player.rankIdx = 1; x.partyInternal.internalStanding = 80; x.partyInternal.secondaryCurrency = 70; x.election.daftar = true; });
+  betul(EL.status(s).konsensus); majuN(1, () => 0.5); sama(s.player.rankIdx, 2); betul(s.keputusan.konsensus);
+  store.update(x => { x.meta.year = 2031; x.meta.monthIdx = 3; x.partyInternal.internalStanding = 80; x.partyInternal.secondaryCurrency = 0; x.election.daftar = true; });
+  majuN(1, () => 0.5); betul(s.newsFeed.some(b => b.k === "berita.pecah"), "perpecahan");
+});
+ujian("Keputusan & Barisan Pimpinan: pemenang Presiden menjadi pimpinan; migrasi simpanan lama", () => {
+  store.baharu("UMNO", "Juara"); const s = store.getState();
+  store.update(x => { x.meta.year = 2028; x.meta.monthIdx = 3; x.player.rankIdx = 4; x.partyInternal.internalStanding = 100; x.player.reputation = 100; x.election.daftar = true; x.election.kempen = 15; x.election.cenderung = 90; });
+  majuN(1, () => 0.5); sama(s.player.rankIdx, 5); sama(s.pimpinan.presiden, "Juara"); betul(s.keputusan.calon.length >= 2);
+  const lama = JSON.parse(store.eksport()); delete lama.pimpinan; delete lama.keputusan; betul(store.importJSON(JSON.stringify(lama))); betul(store.getState().pimpinan.presiden && store.getState().keputusan === null);
 });
 console.log(`${lulus} lulus, ${gagal} gagal, ${lulus + gagal} ujian.`); if (gagal) process.exitCode = 1;
