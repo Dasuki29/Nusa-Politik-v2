@@ -2,6 +2,7 @@
 import { AKTIVITI } from "../data/kawasan.js";
 import { PARTIES } from "../data/parties.js";
 import * as KW from "../core/kawasan.js";
+import { kadPRU } from "./pru.js";
 import { t, L } from "../i18n/i18n.js";
 import { esc } from "./util.js";
 
@@ -25,7 +26,7 @@ export function renderKawasan(s) {
   }).join("");
   const ly = KW.kelayakan(s);
   const baris = (jenis, nama) => { const x = ly[jenis]; return `<div class="kv"><span>${t(`kw.${jenis}`)} ${esc(nama)}</span><b class="${x.layak ? "ok" : "no"}">${x.layak ? t("kw.layak") : t("kw.perlu", { j: L(PARTIES[s.player.partyId].ranks[x.pangkat]), n: x.sokongan })}</b></div>`; };
-  el.innerHTML = `
+  el.innerHTML = `${kadPRU(s)}
     <section class="card"><h2>📍 ${t("kw.tajuk")}</h2>
       <div class="kv"><span>${t("kw.parlimen")}</span><b>P. ${esc(K.parlimen)}</b></div>
       <div class="kv"><span>${t("kw.dun")}</span><b>N. ${esc(K.dun)}</b></div>
@@ -38,5 +39,5 @@ export function renderKawasan(s) {
     </section>
     <section class="card"><h3 style="margin-top:0">🗣️ ${t("kw.isu")} <small class="muted">${t("kw.isuKira", { n: K.isu.length, m: C.ISU_MAKS })}</small></h3>${isu}</section>
     <section class="card"><h3 style="margin-top:0">🤝 ${t("kw.aktiviti")} <small class="muted">${t("kw.sebulan", { n: C.AKTIVITI_AP })}</small></h3>${KW.bolehAktiviti(s, AKTIVITI[0].id) === "sebab.sebulan" ? `<p class="ket ok">✓ ${t("sebab.sebulan")}</p>` : ""}${akt}</section>
-    <section class="card"><h3 style="margin-top:0">🗳️ ${t("kw.kelayakan")}</h3>${baris("dun", K.dun)}${baris("parlimen", K.parlimen)}<p class="ket">${t("kw.fasa4")}</p></section>`;
+    <section class="card"><h3 style="margin-top:0">🗳️ ${t("kw.kelayakan")}</h3>${baris("dun", K.dun)}${baris("parlimen", K.parlimen)}</section>`;
 }

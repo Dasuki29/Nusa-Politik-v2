@@ -189,4 +189,43 @@ ujian("Kelayakan PRU & migrasi simpanan 2.2", () => {
   store.update(x => { x.player.rankIdx = 1; x.kawasan.sokongan = 55; }); k = KW.kelayakan(s); betul(k.dun.layak && !k.parlimen.layak);
   const lama = JSON.parse(store.eksport()); delete lama.kawasan; delete lama.mesyuarat; betul(store.importJSON(JSON.stringify(lama))); betul(store.getState().kawasan.parlimen && store.getState().mesyuarat.sejarah);
 });
+
+// ---------- Fasa 4: PRU ----------
+const PRU = await import("../src/core/pru.js");
+const keBubar = (x) => { x.meta.year = x.pru.bubar.y; x.meta.monthIdx = x.pru.bubar.m - 1; if (x.meta.monthIdx < 0) { x.meta.monthIdx = 11; x.meta.year -= 1; } };
+ujian("PRU16: pembubaran Jul–Sep 2027; 3 fasa; 222 kerusi; kerajaan ≥ 112; PRU17 48–58 bulan kemudian", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState(); sama(s.pru.bubar.y, 2027); betul([6, 7, 8].includes(s.pru.bubar.m));
+  store.update(keBubar); majuN(1); sama(s.pru.fasa, "pencalonan"); majuN(1); sama(s.pru.fasa, "kempen"); const b0 = s.pru.bubar; majuN(1, () => 0.5);
+  sama(s.pru.fasa, null); const N = s.pru.nasional; sama(Object.values(N.kerusi).reduce((a, b) => a + b, 0), 222); betul(N.jumlahKerajaan >= 112, "majoriti " + N.jumlahKerajaan);
+  sama(s.pru.bil, 17); const sel = (s.pru.bubar.y * 12 + s.pru.bubar.m) - (b0.y * 12 + b0.m) - 2; betul(sel >= 48 && sel <= 58, "selang " + sel);
+  betul(s.parliament.rulingCoalition.includes(N.pm));
+});
+ujian("Pencalonan: tidak layak = peluang 0; layak → mohon, dicalonkan, menang = YB & elaun", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState(); store.update(keBubar); majuN(1);
+  sama(PRU.peluangCalon(s, "dun"), 0); betul(!PRU.mohon(s), "tidak layak");
+  store.update(x => { x.player.rankIdx = 2; x.kawasan.sokongan = 70; x.partyInternal.internalStanding = 90; x.pru.pilihan = null; });
+  betul(PRU.peluangCalon(s, "dun") > PRU.peluangCalon(s, "parlimen") - 0.01); betul(PRU.pilih(s, "parlimen")); const p0 = PRU.peluangCalon(s, "parlimen");
+  betul(PRU.pencalonan(s, "LOBI")); betul(PRU.peluangCalon(s, "parlimen") > p0); sama(PRU.bolehPencalonan(s, "LOBI"), "sebab.sudahBuat"); betul(PRU.mohon(s)); store.update(x => { x.pru.kurangKomponen = -1; });
+  majuN(1, () => 0.01); betul(s.pru.dicalonkan, "dicalonkan"); betul(s.pru.calon.calon.some(c => c.pemain) && s.pru.calon.calon.length >= 3);
+  const a0 = PRU.anggar(s).asas[0]; store.update(x => { x.player.ap = 6; }); betul(PRU.kempen(s, "RUMAH")); betul(PRU.anggar(s).asas[0] > a0, "kempen menaikkan bahagian");
+  store.update(x => { x.kawasan.sokongan = 100; x.player.reputation = 100; x.kawasan.jentera = 100; x.pru.kempen = 8; });
+  majuN(1, () => 0.5); betul(s.pru.keputusan.menang, "menang"); sama(s.player.wakil.jenis, "parlimen");
+  const rm = s.player.personalFunds; majuN(1, () => 0.99); sama(s.player.personalFunds - rm, 12000 + PRU.CONFIG.ELAUN.parlimen, "elaun YB");
+});
+ujian("Agihan kerusi komponen: PKR di kerusi majoriti Cina berisiko diberi kepada DAP", () => {
+  store.baharu("PKR", "Uji"); const s = store.getState(); store.update(x => { x.kawasan.demografi = { melayu: 30, cina: 55, india: 15 }; });
+  const k = PRU.risikoKomponen(s); sama(k.rakan, "DAP"); betul(k.risiko >= 0.3);
+  store.update(x => { keBubar(x); x.player.rankIdx = 2; x.kawasan.sokongan = 70; }); majuN(1); store.update(x => { PRU.pilih(x, "parlimen"); PRU.mohon(x); });
+  majuN(1, () => 0.01); sama(s.pru.sebab, "komponen"); betul(!s.pru.dicalonkan);
+});
+ujian("Politik wang: Panas SPRM; petisyen boleh membatalkan kemenangan", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState(); store.update(x => { keBubar(x); x.player.rankIdx = 2; x.kawasan.sokongan = 100; x.partyInternal.internalStanding = 100; x.player.personalFunds = 100000; });
+  majuN(1); store.update(x => { PRU.pilih(x, "dun"); PRU.mohon(x); x.pru.kurangKomponen = -1; }); majuN(1, () => 0.01); betul(s.pru.dicalonkan);
+  const h = s.player.sprmHeat; betul(PRU.kempen(s, "WANG")); sama(s.player.sprmHeat, h + 15); store.update(x => { x.player.reputation = 100; x.pru.kempen = 8; x.player.sprmHeat = 0; });
+  majuN(1, () => 0.1); betul(s.pru.keputusan.petisyen && !s.player.wakil, "petisyen");
+});
+ujian("Migrasi simpanan 2.3: PRU & wakil", () => {
+  store.baharu("DAP", "Uji"); const lama = JSON.parse(store.eksport()); delete lama.pru; delete lama.player.wakil;
+  betul(store.importJSON(JSON.stringify(lama))); betul(store.getState().pru.bil === 16 && store.getState().player.wakil === null);
+});
 console.log(`${lulus} lulus, ${gagal} gagal, ${lulus + gagal} ujian.`); if (gagal) process.exitCode = 1;

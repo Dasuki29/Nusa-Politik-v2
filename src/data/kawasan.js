@@ -15,7 +15,7 @@ export const DEMOGRAFI = {
   sabah: { luar: { kadazan: 55, melayu: 38, cina: 7 }, separa: { kadazan: 40, melayu: 42, cina: 18 }, bandar: { cina: 36, melayu: 34, kadazan: 30 } }
 };
 /** Jenis kerusi lalai ikut parti (DAP lebih bandar). */
-export const JENIS_PARTI = { DAP: ["bandar", "bandar", "separa"], PKR: ["separa", "bandar", "luar"] };
+export const JENIS_PARTI = { DAP: ["bandar", "bandar", "separa"], PKR: ["separa", "bandar", "luar"], AMANAH: ["separa", "separa", "luar"] };
 export const PENGUNDI = { luar: [38000, 62000], separa: [60000, 95000], bandar: [90000, 150000] };
 
 export const ISU = [

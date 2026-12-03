@@ -1,4 +1,4 @@
-// src/main.js — Nusa Politik 2.0 (Fasa 3: Mesyuarat & Kawasan). Kitaran: tindakan (AP) -> Bulan Seterusnya -> Pemilihan Parti setiap 3 tahun.
+// src/main.js — Nusa Politik 2.0 (Fasa 4: PRU). Kitaran: tindakan (AP) -> Bulan Seterusnya -> Pemilihan Parti setiap 3 tahun.
 import { store } from "./core/store.js";
 import { bulanSeterusnya } from "./core/turn.js";
 import * as EL from "./core/election.js";
@@ -10,6 +10,7 @@ import { renderKronik } from "./ui/kronik.js";
 import { renderKawasan } from "./ui/kawasan.js";
 import * as MS from "./core/mesyuarat.js";
 import * as KW from "./core/kawasan.js";
+import * as PRU from "./core/pru.js";
 import { renderProfil } from "./ui/profil.js";
 import { renderTetapan } from "./ui/tetapan.js";
 
@@ -35,6 +36,10 @@ document.addEventListener("click", (e) => {
   else if (act === "ms") { const i = +b.dataset.i; store.update(s => MS.pilih(s, i, b.dataset.r, b.dataset.d || "sokong")); delete ui.msDraf[i]; lukis(); }
   else if (act === "msDraf") { ui.msDraf[b.dataset.i] = b.dataset.v || undefined; lukis(); }
   else if (act === "isu") store.update(s => KW[{ selesai: "selesai", bawa: "bawa", abai: "abai" }[b.dataset.v]](s, b.dataset.id));
+  else if (act === "pruPilih") store.update(s => PRU.pilih(s, b.dataset.id));
+  else if (act === "pruMohon") store.update(s => PRU.mohon(s));
+  else if (act === "pruTindak") store.update(s => PRU.pencalonan(s, b.dataset.id));
+  else if (act === "pruKempen") store.update(s => PRU.kempen(s, b.dataset.id));
   else if (act === "aktiviti") store.update(s => KW.aktiviti(s, b.dataset.id));
   else if (act === "kempen") executeKempen(b.dataset.id);
   else if (act === "slate") pilihSlate(b.dataset.v);

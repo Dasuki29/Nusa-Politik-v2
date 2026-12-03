@@ -11,6 +11,7 @@ export function renderProfil(s) {
     [t("profil.gabungan"), cfg.coalition],
     [t("profil.pangkat"), p.adviser ? t("pangkat.penasihat") : esc(L(cfg.ranks[p.rankIdx]))],
     [t("profil.penggal"), String(p.termsServed)],
+    [t("profil.wakil"), p.wakil ? t(`pru.yb.${p.wakil.jenis}`, { k: esc(p.wakil.kerusi) }) : t("profil.bukanWakil")],
     [t("profil.dana"), `RM ${p.personalFunds.toLocaleString("en-MY")}`],
     [t("profil.rep"), `${p.reputation}%`],
     [t("profil.sprm"), `${p.sprmHeat}%`],

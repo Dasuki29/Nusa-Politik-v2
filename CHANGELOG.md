@@ -1,5 +1,18 @@
 # Catatan Perubahan
 
+## v2.4.0 — Fasa 4: PRU (mockup dipersetujui 3 Dis 2026)
+
+- **PRU16** dalam permainan: Parlimen dibubarkan Julai, Ogos atau September 2027 (berbenih setiap permainan), selaras laporan 26 Nov 2026 bahawa PRU16 sekitar Hari Kebangsaan 2027 dan tidak lewat Februari 2028. PRU seterusnya 48–58 bulan kemudian.
+- **Aliran 3 bulan** dalam kad PRU di tab Kawasan + sepanduk HUD:
+  1. **Pencalonan**: pilih Parlimen atau DUN (kelayakan Fasa 3); Lobi (nama ikut enjin) dan Bukti calon boleh menang; hantar permohonan. Peluang dicalonkan ikut enjin (Warlord: Kedudukan & Sokongan Kawasan; Kader: + Reputasi; Syura: Restu Ulamak ≥ 30; Penentu Serantau: skor konsensus). Penyandang +25%.
+  2. **Penamaan calon & kempen**: risiko kerusi diberi kepada komponen ikut demografi (MCA / MIC, DAP / PKR / AMANAH, PAS / BERSATU, SUPP / PRS); pesaing NPC rekaan; tinjauan bahagian undi dengan peluang + julat (ayunan nasional belum diketahui); 4 tindakan kempen (had 8 mata). Politik wang: Panas SPRM +15 dan 25% petisyen pilihan raya jika menang.
+  3. **Keputusan**: jadual undi & majoriti kerusi anda; keputusan nasional 222 kerusi (asas PRU15 + ayunan berbenih, populariti kerajaan) dan pembentukan kerajaan (gabungan terbesar + rakan hingga 112).
+- **Menang**: YB Ahli Parlimen / ADUN, elaun wakil RM 13,700 / RM 7,000 sebulan, Kedudukan +5, Reputasi +3, Sokongan Kawasan +5; penyandang +3 mata undi pada PRU berikutnya. Kalah −5; tidak dicalonkan −3.
+- ⚠️ Kerjasama kerajaan perpaduan (seperti PRN 2023): rakan sekerajaan tidak bertanding menentang anda di Semenanjung; 60% undi mereka berpindah kepada anda.
+- ⚠️ Kecenderungan undi komuniti, ayunan, elaun, peluang pencalonan dan DUN serentak dengan Parlimen ialah nilai permainan. Semua nama calon rekaan.
+- Profil: baris Wakil rakyat. Simpanan 2.1–2.3 dimigrasi automatik.
+- Ujian: `tools/ujian.mjs` (35), `tools/ujian-pelayar.mjs` (+ pencalonan, kempen, keputusan PRU, BM/EN, 390px).
+
 ## v2.3.0 — Fasa 3: Mesyuarat & Kawasan (mockup dipersetujui 3 Dis 2026)
 
 - **Mesyuarat Tahunan** dalam tab Parti: Cawangan (Feb), Bahagian (Jun), Pusat (Nov); nama ikut parti (Perhimpunan Agung UMNO, Kongres Nasional KEADILAN, Kongres Kebangsaan DAP, Muktamar PAS, Konvensyen Nasional AMANAH, Perhimpunan Perwakilan PBB / GRS / Warisan …).

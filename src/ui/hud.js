@@ -2,6 +2,7 @@
 import { t, bulanNama, getLang } from "../i18n/i18n.js";
 import { risikoSiasatan, CONFIG as TC } from "../core/turn.js";
 import { pct } from "./util.js";
+import { sepandukPRU } from "./pru.js";
 
 const ringkasRM = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + "j" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n));
 
@@ -20,6 +21,7 @@ export function renderHud(s) {
       <div class="stat-pill">${t("hud.rep")} <strong>${p.reputation}%</strong></div>
     </div>
     <div class="sprm">${t("hud.sprm")} <b style="color:${warna}">${h}%</b><div class="meter"><i style="width:${h}%;background:${warna}"></i></div></div>
+    ${sepandukPRU(s) ? `<div class="banner b-warn" data-act="tab" data-v="kawasan" style="cursor:pointer">${sepandukPRU(s)}</div>` : ""}
     <button data-act="next" class="btn-primary btn-block">${t("btn.next")}</button>`;
   const am = document.getElementById("amaran");
   if (h >= TC.SPRM.TAHAN) { am.hidden = false; am.className = "banner b-danger"; am.textContent = t("sprm.bahaya", { h }); }

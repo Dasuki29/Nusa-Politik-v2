@@ -3,29 +3,32 @@ import { PARTIES } from "../data/parties.js";
 import { pimpinanBaharu } from "./contest.js";
 import { kawasanBaharu } from "./kawasan.js";
 import { keadaanBaharu as msBaharu } from "./mesyuarat.js";
+import { keadaanBaharu as pruBaharu } from "./pru.js";
 
-export const VERSI = "2.3.0";
+export const VERSI = "2.4.0";
 const KUNCI = "nusa2_simpan";
 
 export function keadaanBaharu(partyId = "UMNO", name = "Ahmad Razak") {
   return {
     meta: { version: VERSI, turn: 1, monthIdx: 0, year: 2026, risikoBulanIni: false },
-    player: { name, partyId, rankIdx: 0, termsServed: 0, adviser: false, personalFunds: 60000, reputation: 45, sprmHeat: 5, ap: 6, apMax: 6 },
+    player: { name, partyId, rankIdx: 0, termsServed: 0, adviser: false, wakil: null, personalFunds: 60000, reputation: 45, sprmHeat: 5, ap: 6, apMax: 6 },
     partyInternal: { primaryCurrency: 25, secondaryCurrency: 30, internalStanding: 15, noContest: null },
     election: { year: 2028, month: 4, daftar: false },
     parliament: { rulingCoalition: ["PH", "BN", "GPS", "GRS"], oppositionCoalition: ["PN"], pmApproval: 62, majoritySeats: 147, nextElectionTurns: 48 },
     pimpinan: pimpinanBaharu(partyId, name), keputusan: null,
-    kawasan: kawasanBaharu(partyId, name), mesyuarat: msBaharu(),
+    kawasan: kawasanBaharu(partyId, name), mesyuarat: msBaharu(), pru: pruBaharu(partyId, name),
     newsFeed: [{ k: "berita.mula", v: { parti: PARTIES[partyId].shortName }, turn: 1 }]
   };
 }
 
-/** Migrasi simpanan lama (2.1.x / 2.2.x): isi medan Fasa 2–3. */
+/** Migrasi simpanan lama (2.1.x / 2.2.x): isi medan Fasa 2–4. */
 function migrasi(x) {
   if (!x.pimpinan) x.pimpinan = pimpinanBaharu(x.player.partyId, x.player.name);
   if (!("keputusan" in x)) x.keputusan = null;
   if (!x.kawasan) x.kawasan = kawasanBaharu(x.player.partyId, x.player.name);
   if (!x.mesyuarat) x.mesyuarat = msBaharu();
+  if (!x.pru) x.pru = pruBaharu(x.player.partyId, x.player.name);
+  if (!("wakil" in x.player)) x.player.wakil = null;
   x.meta.version = VERSI;
   return x;
 }
