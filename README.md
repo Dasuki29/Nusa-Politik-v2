@@ -21,12 +21,13 @@ GitHub Pages juga boleh digunakan terus.
 | `src/core/mesyuarat.js` | Mesyuarat Tahunan: usul, peranan, sokongan dewan, kesan ikut enjin |
 | `src/core/kawasan.js` | Kerusi rumah, Sokongan Kawasan, Jentera, Isu Tempatan, Aktiviti, kelayakan PRU |
 | `src/core/pru.js` | PRU: pembubaran, pencalonan ikut enjin, agihan kerusi komponen, kempen, undi kerusi, keputusan nasional & kerajaan |
+| `src/core/kerajaan.js` | Lantikan & rombakan, kementerian, Dewan Rakyat / DUN (soalan, RUU, whip), Perdana Menteri |
 | `src/core/npc.js` | RNG berbenih & nama watak rekaan ikut komuniti |
 | `src/engines/*.js` | 4 enjin deklaratif (Warlord, Kader, Syura, Penentu Serantau): gerak parti + Kempen Pemilihan; `engineRouter.js` |
-| `src/data/mesyuarat.js`, `src/data/kawasan.js`, `src/data/pru.js` | Nama mesyuarat & usul; kerusi rekaan, isu & aktiviti; gabungan, kecenderungan undi & kerusi PRU15 (dwibahasa) |
+| `src/data/mesyuarat.js`, `src/data/kawasan.js`, `src/data/pru.js`, `src/data/kerajaan.js` | Nama mesyuarat & usul; kerusi rekaan, isu & aktiviti; gabungan, kecenderungan undi & kerusi PRU15; kementerian, isu, RUU & soalan (dwibahasa) |
 | `src/data/parties.js` | 9 parti: perlembagaan, tangga pangkat, larangan (dwibahasa, dengan sumber) |
 | `src/i18n/` | `i18n.js`, `bm.js`, `en.js` (BM lalai, EN) |
-| `src/ui/*.js` | HUD, Parti (+ Mesyuarat), Kawasan (+ PRU), Kronik, Profil, Tetapan |
+| `src/ui/*.js` | HUD, Parti (+ Mesyuarat), Kawasan (+ PRU), Kerajaan, Kronik, Profil, Tetapan (⚙️) |
 
 ## Ujian
 ```
@@ -39,5 +40,5 @@ node tools/ujian-pelayar.mjs   # pelayar (Playwright), 390px, BM/EN
 2. **Pemilihan parti sebenar** ikut enjin (siap: v2.2.0)
 3. **Mesyuarat & kawasan** (siap: v2.3.0)
 4. **PRU** (siap: v2.4.0)
-5. Kerajaan (Dewan, kabinet, PM, Menteri Besar)
+5. **Kerajaan** (siap: v2.5.0)
 6. Kerjaya (lompat parti, keluarga, Rumusan Kerjaya)

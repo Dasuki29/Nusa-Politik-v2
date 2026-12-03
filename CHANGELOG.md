@@ -1,5 +1,20 @@
 # Catatan Perubahan
 
+## v2.5.0 — Fasa 5: Kerajaan (mockup dipersetujui 3 Dis 2026)
+
+- **Tab baharu 🇲🇾 Kerajaan**; Tetapan berpindah ke butang ⚙️ dalam HUD (tab bawah kekal 5).
+- **Lantikan selepas PRU** (dan rombakan setiap 18 bulan oleh PM NPC):
+  - Persekutuan (Ahli Parlimen, gabungan dalam kerajaan): Timbalan Menteri (Kedudukan ≥ 50), Menteri (pangkat parti 4+, Kedudukan ≥ 70 / Kepercayaan PM ≥ 70), Timbalan Perdana Menteri (Timbalan Presiden / Presiden), **Perdana Menteri** (Presiden parti utama gabungan terbesar: PH–PKR, BN–UMNO, PN–BERSATU ⚠️, GPS, GRS, WARISAN).
+  - Negeri (ADUN, gabungan memerintah negeri ikut demografi wilayah): EXCO, Menteri Besar / Ketua Menteri.
+  - Kepercayaan PM < 35 semasa rombakan = digugurkan. Elaun jawatan ditambah kepada elaun wakil.
+- **Kementerian** (8 portfolio): meter Prestasi, Bajet RM 2,000 juta setahun; isu bulanan dengan 3 pilihan (populis / teknokrat / naungan; 11 isu dwibahasa); isu tidak dijawab = Prestasi −1, Kepercayaan −1; Lawatan kerja sekali sebulan.
+- **Dewan Rakyat / DUN** bersidang Mac, Julai, Oktober: Waktu Pertanyaan (menjawab sebagai Menteri / EXCO, bertanya sebagai ahli dewan), 2 RUU (kerajaan & persendirian), bentang RUU (2 AP), lobi (RM 10,000, +6 undi), undi dengan **whip**; ingkar whip −10 Kepercayaan, −5 Kedudukan; 3 kali = keahlian digantung (Kedudukan −25, jawatan dilucutkan). Keputusan sidang lalu boleh dibuka.
+- **Pejabat Perdana Menteri**: Kelulusan rakyat & Kestabilan gabungan (susut 2 sebulan); Penuhi tuntutan rakan, Rombakan kabinet (sekali setahun), Bubar Parlimen (selepas 3 tahun → PRU awal); Kestabilan < 30 = risiko undi tidak percaya; RUU kerajaan gagal = Kestabilan −10.
+- Populariti kerajaan kini memberi ayunan PRU kepada gabungan PM (bukan PH sahaja).
+- ⚠️ Syarat lantikan, elaun jawatan, bulan sidang, saiz DUN (56), nilai meter dan kesan pilihan ialah nilai permainan. Semua watak rekaan, termasuk PM NPC.
+- Simpanan 2.1–2.4 dimigrasi automatik.
+- Ujian: `tools/ujian.mjs` (42), `tools/ujian-pelayar.mjs` (+ kementerian, Dewan, ⚙️ Tetapan, BM/EN, 390px).
+
 ## v2.4.0 — Fasa 4: PRU (mockup dipersetujui 3 Dis 2026)
 
 - **PRU16** dalam permainan: Parlimen dibubarkan Julai, Ogos atau September 2027 (berbenih setiap permainan), selaras laporan 26 Nov 2026 bahawa PRU16 sekitar Hari Kebangsaan 2027 dan tidak lewat Februari 2028. PRU seterusnya 48–58 bulan kemudian.

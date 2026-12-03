@@ -192,6 +192,7 @@ ujian("Kelayakan PRU & migrasi simpanan 2.2", () => {
 
 // ---------- Fasa 4: PRU ----------
 const PRU = await import("../src/core/pru.js");
+const KJ = await import("../src/core/kerajaan.js");
 const keBubar = (x) => { x.meta.year = x.pru.bubar.y; x.meta.monthIdx = x.pru.bubar.m - 1; if (x.meta.monthIdx < 0) { x.meta.monthIdx = 11; x.meta.year -= 1; } };
 ujian("PRU16: pembubaran Jul–Sep 2027; 3 fasa; 222 kerusi; kerajaan ≥ 112; PRU17 48–58 bulan kemudian", () => {
   store.baharu("UMNO", "Uji"); const s = store.getState(); sama(s.pru.bubar.y, 2027); betul([6, 7, 8].includes(s.pru.bubar.m));
@@ -210,7 +211,7 @@ ujian("Pencalonan: tidak layak = peluang 0; layak → mohon, dicalonkan, menang 
   const a0 = PRU.anggar(s).asas[0]; store.update(x => { x.player.ap = 6; }); betul(PRU.kempen(s, "RUMAH")); betul(PRU.anggar(s).asas[0] > a0, "kempen menaikkan bahagian");
   store.update(x => { x.kawasan.sokongan = 100; x.player.reputation = 100; x.kawasan.jentera = 100; x.pru.kempen = 8; });
   majuN(1, () => 0.5); betul(s.pru.keputusan.menang, "menang"); sama(s.player.wakil.jenis, "parlimen");
-  const rm = s.player.personalFunds; majuN(1, () => 0.99); sama(s.player.personalFunds - rm, 12000 + PRU.CONFIG.ELAUN.parlimen, "elaun YB");
+  const rm = s.player.personalFunds; majuN(1, () => 0.99); sama(s.player.personalFunds - rm, 12000 + PRU.CONFIG.ELAUN.parlimen + KJ.elaunJawatan(s), "elaun YB (+ jawatan kerajaan)");
 });
 ujian("Agihan kerusi komponen: PKR di kerusi majoriti Cina berisiko diberi kepada DAP", () => {
   store.baharu("PKR", "Uji"); const s = store.getState(); store.update(x => { x.kawasan.demografi = { melayu: 30, cina: 55, india: 15 }; });
@@ -227,5 +228,50 @@ ujian("Politik wang: Panas SPRM; petisyen boleh membatalkan kemenangan", () => {
 ujian("Migrasi simpanan 2.3: PRU & wakil", () => {
   store.baharu("DAP", "Uji"); const lama = JSON.parse(store.eksport()); delete lama.pru; delete lama.player.wakil;
   betul(store.importJSON(JSON.stringify(lama))); betul(store.getState().pru.bil === 16 && store.getState().player.wakil === null);
+});
+
+// ---------- Fasa 5: Kerajaan ----------
+const sediaYB = (pid, jenis = "parlimen", ubah = () => {}) => {
+  store.baharu(pid, "Uji"); const s = store.getState();
+  store.update(x => { x.player.wakil = { jenis, kerusi: "Padang Seri", sejak: 2027, pru: 16 }; x.pru.nasional = { pm: "PH", turn: x.meta.turn, bil: 16, kerajaan: ["PH", "BN", "GPS", "GRS"] }; ubah(x); KJ.lantik(x, () => 0.01, "pru"); });
+  return s;
+};
+ujian("Lantikan selepas PRU: Timbalan Menteri (Kedudukan ≥ 50), Menteri (pangkat 4), backbencher; elaun jawatan", () => {
+  let s = sediaYB("UMNO", "parlimen", x => { x.partyInternal.internalStanding = 60; }); sama(s.kerajaan.jawatan.kod, "TM"); betul(s.kerajaan.jawatan.kem); sama(KJ.elaunJawatan(s), 6000);
+  s = sediaYB("UMNO", "parlimen", x => { x.partyInternal.internalStanding = 80; x.player.rankIdx = 3; }); sama(s.kerajaan.jawatan.kod, "MENTERI");
+  s = sediaYB("UMNO", "parlimen", x => { x.partyInternal.internalStanding = 30; }); sama(s.kerajaan.jawatan, null);
+  s = sediaYB("PAS", "parlimen", x => { x.partyInternal.internalStanding = 90; }); sama(s.kerajaan.jawatan, null, "PN pembangkang");
+});
+ujian("Perdana Menteri: Presiden parti utama gabungan terbesar (PKR dalam PH)", () => {
+  const s = sediaYB("PKR", "parlimen", x => { x.player.rankIdx = 5; }); sama(s.kerajaan.jawatan.kod, "PM"); betul(s.kerajaan.pm.pemain); sama(s.kerajaan.pm.nama, "Uji");
+  const u = sediaYB("DAP", "parlimen", x => { x.player.rankIdx = 5; }); betul(u.kerajaan.jawatan.kod !== "PM", "DAP bukan parti utama PH");
+});
+ujian("Kementerian: isu bulanan, pilihan populis tolak bajet, abai = Prestasi −1; lawatan sekali sebulan", () => {
+  const s = sediaYB("UMNO", "parlimen", x => { x.partyInternal.internalStanding = 60; }); majuN(1); betul(s.kerajaan.isu && !s.kerajaan.isu.selesai);
+  const b = s.kerajaan.bajet, a = s.parliament.pmApproval; betul(KJ.pilihIsu(s, "populis")); sama(s.kerajaan.bajet, b - 300); sama(s.parliament.pmApproval, a + 2); sama(KJ.bolehIsu(s, "teknokrat"), "sebab.tiada");
+  betul(KJ.lawatan(s)); sama(KJ.bolehLawatan(s), "sebab.sebulan");
+  majuN(1); const pr = s.kerajaan.prestasi; majuN(1); betul(s.kerajaan.prestasi <= pr - 1 + 0, "abai −1");
+});
+ujian("Rombakan: Kepercayaan < 35 = digugurkan", () => {
+  const s = sediaYB("UMNO", "parlimen", x => { x.partyInternal.internalStanding = 60; }); store.update(x => { x.kerajaan.kepercayaan = 20; }); KJ.lantik(s, () => 0.01, "rombakan"); sama(s.kerajaan.jawatan, null);
+});
+ujian("Dewan: sidang Mac untuk wakil; RUU kerajaan lulus dengan majoriti; ingkar whip 3 kali = digantung", () => {
+  const s = sediaYB("UMNO", "parlimen", x => { x.partyInternal.internalStanding = 60; x.meta.year = 2028; x.meta.monthIdx = 1; x.parliament.majoritySeats = 140; }); majuN(1);
+  const a = s.kerajaan.dewan.aktif; betul(a && a.ruu.length === 2, "sidang dibuka"); sama(a.soalan.peranan, "jawab");
+  const i = a.ruu.findIndex(r => KJ.cariRUU(r.id).kerajaan); betul(KJ.bentang(s, i)); KJ.undi(s, 1 - i, "sokong");
+  majuN(1, () => 0.5); const L2 = s.kerajaan.dewan.lalu; betul(L2.ruu[i].lulus, "RUU kerajaan lulus"); betul(L2.ruu[1 - i].ingkar, "sokong RUU pembangkang = ingkar"); sama(s.kerajaan.ingkar, 1);
+  store.update(x => { x.kerajaan.ingkar = 2; x.meta.year = 2028; x.meta.monthIdx = 5; }); majuN(1); const b = s.kerajaan.dewan.aktif; const j = b.ruu.findIndex(r => !KJ.cariRUU(r.id).kerajaan); KJ.undi(s, j, "sokong");
+  const k0 = s.partyInternal.internalStanding; majuN(1, () => 0.5); sama(s.kerajaan.jawatan, null, "digantung"); betul(s.partyInternal.internalStanding <= k0 - 25);
+});
+ujian("PM: kestabilan susut; Bubar selepas 3 tahun menetapkan PRU; kestabilan rendah boleh menjatuhkan kerajaan", () => {
+  const s = sediaYB("PKR", "parlimen", x => { x.player.rankIdx = 5; }); const k = s.kerajaan.kestabilan; majuN(1); sama(s.kerajaan.kestabilan, k - 2);
+  sama(KJ.bolehPM(s, "BUBAR"), "sebab.bubar"); store.update(x => { x.kerajaan.pruTerakhir -= 40; }); betul(KJ.tindakanPM(s, "BUBAR")); sama(s.pru.bubar.y * 12 + s.pru.bubar.m, s.meta.year * 12 + s.meta.monthIdx + 1);
+  betul(KJ.tindakanPM(s, "ROMBAK")); sama(KJ.bolehPM(s, "ROMBAK"), "sebab.setahun");
+  const u = sediaYB("PKR", "parlimen", x => { x.player.rankIdx = 5; }); store.update(x => { x.kerajaan.kestabilan = 5; }); majuN(1, () => 0.01); sama(u.kerajaan.jawatan, null, "kerajaan jatuh"); betul(!u.kerajaan.pm.pemain);
+});
+ujian("Negeri: ADUN dalam gabungan pemerintah negeri = EXCO; migrasi simpanan 2.4", () => {
+  const s = sediaYB("PAS", "dun", x => { x.partyInternal.internalStanding = 60; x.kawasan.wilayah = "semenanjung"; x.kawasan.demografi = { melayu: 90, cina: 5, india: 5 }; x.kawasan.jenis = "luar"; });
+  sama(s.kerajaan.negeri, "PN"); sama(s.kerajaan.jawatan.kod, "EXCO");
+  const lama = JSON.parse(store.eksport()); delete lama.kerajaan; betul(store.importJSON(JSON.stringify(lama))); betul(store.getState().kerajaan.pm.nama);
 });
 console.log(`${lulus} lulus, ${gagal} gagal, ${lulus + gagal} ujian.`); if (gagal) process.exitCode = 1;

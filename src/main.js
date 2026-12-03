@@ -1,4 +1,4 @@
-// src/main.js — Nusa Politik 2.0 (Fasa 4: PRU). Kitaran: tindakan (AP) -> Bulan Seterusnya -> Pemilihan Parti setiap 3 tahun.
+// src/main.js — Nusa Politik 2.0 (Fasa 5: Kerajaan). Kitaran: tindakan (AP) -> Bulan Seterusnya -> Pemilihan Parti setiap 3 tahun.
 import { store } from "./core/store.js";
 import { bulanSeterusnya } from "./core/turn.js";
 import * as EL from "./core/election.js";
@@ -8,23 +8,26 @@ import { renderHud } from "./ui/hud.js";
 import { renderParty } from "./ui/party.js";
 import { renderKronik } from "./ui/kronik.js";
 import { renderKawasan } from "./ui/kawasan.js";
+import { renderKerajaan } from "./ui/kerajaan.js";
+import * as KJ from "./core/kerajaan.js";
 import * as MS from "./core/mesyuarat.js";
 import * as KW from "./core/kawasan.js";
 import * as PRU from "./core/pru.js";
 import { renderProfil } from "./ui/profil.js";
 import { renderTetapan } from "./ui/tetapan.js";
 
-const TAB = ["parti", "kawasan", "kronik", "profil", "tetapan"];
+const TAB = ["parti", "kawasan", "kerajaan", "kronik", "profil", "tetapan"];
+const NAV = ["parti", "kawasan", "kerajaan", "kronik", "profil"];   // Tetapan: butang ⚙️ dalam HUD
 const ui = { tab: "parti", sahkan: false, mesej: "", mesejOk: true, namaDraf: null, partiDraf: null, msDraf: {} };
 
 function lukisTab() {
   TAB.forEach(id => { document.getElementById(`panel-${id}`).hidden = id !== ui.tab; });
-  document.getElementById("tabs").innerHTML = TAB.map(id => `<button data-act="tab" data-v="${id}" class="${id === ui.tab ? "on" : ""}" aria-current="${id === ui.tab}">${{ parti: "🏛️", kawasan: "📍", kronik: "📰", profil: "👤", tetapan: "⚙️" }[id]}<br>${t(`tab.${id}`)}</button>`).join("");
+  document.getElementById("tabs").innerHTML = NAV.map(id => `<button data-act="tab" data-v="${id}" class="${id === ui.tab ? "on" : ""}" aria-current="${id === ui.tab}">${{ parti: "🏛️", kawasan: "📍", kerajaan: "🇲🇾", kronik: "📰", profil: "👤", tetapan: "⚙️" }[id]}<br>${t(`tab.${id}`)}</button>`).join("");
 }
 
 function lukis(s = store.getState()) {
   document.title = `Nusa Politik 2.0 — ${t("app.subtajuk")}`;
-  renderHud(s); renderParty(s, ui); renderKawasan(s); renderKronik(s); renderProfil(s); renderTetapan(s, ui); lukisTab();
+  renderHud(s); renderParty(s, ui); renderKawasan(s); renderKerajaan(s); renderKronik(s); renderProfil(s); renderTetapan(s, ui); lukisTab();
 }
 
 document.addEventListener("click", (e) => {
@@ -36,6 +39,13 @@ document.addEventListener("click", (e) => {
   else if (act === "ms") { const i = +b.dataset.i; store.update(s => MS.pilih(s, i, b.dataset.r, b.dataset.d || "sokong")); delete ui.msDraf[i]; lukis(); }
   else if (act === "msDraf") { ui.msDraf[b.dataset.i] = b.dataset.v || undefined; lukis(); }
   else if (act === "isu") store.update(s => KW[{ selesai: "selesai", bawa: "bawa", abai: "abai" }[b.dataset.v]](s, b.dataset.id));
+  else if (act === "kjIsu") store.update(s => KJ.pilihIsu(s, b.dataset.id));
+  else if (act === "kjLawatan") store.update(s => KJ.lawatan(s));
+  else if (act === "kjPM") store.update(s => KJ.tindakanPM(s, b.dataset.id));
+  else if (act === "kjSoalan") store.update(s => KJ.soalan(s, b.dataset.id));
+  else if (act === "kjBentang") store.update(s => KJ.bentang(s, +b.dataset.i));
+  else if (act === "kjLobi") store.update(s => KJ.lobi(s, +b.dataset.i));
+  else if (act === "kjUndi") store.update(s => KJ.undi(s, +b.dataset.i, b.dataset.v));
   else if (act === "pruPilih") store.update(s => PRU.pilih(s, b.dataset.id));
   else if (act === "pruMohon") store.update(s => PRU.mohon(s));
   else if (act === "pruTindak") store.update(s => PRU.pencalonan(s, b.dataset.id));

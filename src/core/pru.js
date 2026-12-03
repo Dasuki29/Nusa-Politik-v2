@@ -78,7 +78,7 @@ function binaKerusi(s, jenis) {
 export function ayunan(s) {
   const r = rngBenih(`ayunan|${s.pru.bil}|${s.player.name}`), a = {};
   for (const g of Object.keys(GABUNGAN)) a[g] = Math.round(normal(r, 0, CONFIG.AYUNAN_NASIONAL) * 10) / 10;
-  a.PH += Math.round((s.parliament.pmApproval - 55) / 5 * 10) / 10;
+  const pg = (s.kerajaan && s.kerajaan.pm.gab) || "PH"; a[pg] += Math.round((s.parliament.pmApproval - 55) / 5 * 10) / 10;   // populariti kerajaan
   return a;
 }
 
