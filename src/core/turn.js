@@ -7,6 +7,7 @@ import * as MS from "./mesyuarat.js";
 import * as KW from "./kawasan.js";
 import * as PRU from "./pru.js";
 import * as KJ from "./kerajaan.js";
+import * as KR from "./kerjaya.js";
 
 export const CONFIG = {
   ELAUN: 12000,
@@ -18,16 +19,18 @@ const had = (x, a, b) => Math.max(a, Math.min(b, x));
 export function risikoSiasatan(h) { const S = CONFIG.SPRM; return h >= S.TAHAN ? 1 : h >= S.SIASAT ? (h - S.SIASAT) / S.BAHAGI : 0; }
 
 export function bulanSeterusnya(s, rng = Math.random) {
+  if (s.kerjaya && s.kerjaya.tamat) return;   // kerjaya tamat: permainan beku (Rumusan Kerjaya)
   const p = s.player, pi = s.partyInternal, cfg = PARTIES[p.partyId], S = CONFIG.SPRM;
+  KR.akhirBulan(s, rng);
   const berita = (k, v = {}) => s.newsFeed.unshift({ k, v: { parti: cfg.shortName, ...v }, turn: s.meta.turn });
   // SPRM (dinilai atas bulan yang baru tamat)
   if (p.sprmHeat >= S.TAHAN) {
     pi.internalStanding = had(pi.internalStanding + S.TAHAN_KESAN.standing, 0, 100); p.reputation = had(p.reputation + S.TAHAN_KESAN.rep, 0, 100); p.sprmHeat = S.TAHAN_KESAN.heatSelepas;
-    berita("berita.sprm_tahan");
+    berita("berita.sprm_tahan"); KR.ditahan(s);
   } else if (p.sprmHeat >= S.SIASAT && rng() < risikoSiasatan(p.sprmHeat)) {
     const k = S.SIASAT_KESAN;
     pi.internalStanding = had(pi.internalStanding + k.standing, 0, 100); p.reputation = had(p.reputation + k.rep, 0, 100); p.sprmHeat = had(p.sprmHeat + k.heat, 0, 100);
-    berita("berita.sprm_siasat");
+    berita("berita.sprm_siasat"); KR.disiasat(s);
   } else if (!s.meta.risikoBulanIni) {
     p.sprmHeat = had(p.sprmHeat - S.SUSUT, 0, 100);
   }
@@ -45,6 +48,7 @@ export function bulanSeterusnya(s, rng = Math.random) {
   KW.bulan(s, rng);
   PRU.bulan(s, rng);
   KJ.bulan(s, rng);
+  KR.bulan(s, rng);
   if (EL.bolehKempen(s) && s.player.rankIdx === cfg.ranks.length - 1) CT.sedia(s, s.player.rankIdx, true);   // mempertahankan: kempen dibuka automatik
   EL.proses(s, rng);
   MS.buka(s);

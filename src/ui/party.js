@@ -3,6 +3,7 @@ import { PARTIES } from "../data/parties.js";
 import { senaraiTindakan, senaraiKempen, getActiveEngine } from "../engines/engineRouter.js";
 import * as CT from "../core/contest.js";
 import { kadMesyuarat } from "./mesyuarat.js";
+import { kadTawaran, kadKeluar, bannerBebas } from "./kerjaya.js";
 import * as EL from "../core/election.js";
 import { t, L, bulanNama } from "../i18n/i18n.js";
 import { esc } from "./util.js";
@@ -79,7 +80,8 @@ function kadPemilihan(s, cfg) {
   const st = EL.status(s), n = EL.bulanLagi(s), top = cfg.ranks.length - 1, pi = s.partyInternal;
   const lbl = (x) => t(`peluang.${EL.labelPeluang(x)}`);
   let isi = "", butang = "", kad = "";
-  if (st.jenis === "penasihat") isi = t("pil.penasihat");
+  if (st.jenis === "bebas") isi = t("kr.bebasPil");
+  else if (st.jenis === "penasihat") isi = t("pil.penasihat");
   else if (st.jenis === "had_penggal") isi = t("pil.had", { n: cfg.termLimit, jawatan: cfg.ranks[top] });
   else if (st.jenis === "tapisan") isi = t("pil.tapisan", { jawatan: cfg.ranks[st.sasaran], n: st.restu, r: pi.secondaryCurrency });
   else if (st.jenis === "pertahan") { isi = st.tiadaLawan ? t("pil.tiadaLawan", { jawatan: cfg.ranks[top] }) : t("pil.pertahan", { jawatan: cfg.ranks[top], label: lbl(st.peluang) }); if (EL.tetingkapDibuka(s)) kad = kadPertandingan(s, cfg, st); }
@@ -151,7 +153,7 @@ export function renderParty(s, ui = {}) {
       ${a.sebab ? `<small class="why">${esc(t(a.sebab, { nama: a.sebab === "sebab.primary" ? cfg.primaryCurrencyLabel : cfg.secondaryCurrencyLabel }))}</small>` : ""}
     </div>`).join("");
   const larang = cfg.lockedActions.length ? t("larang.tajuk", { senarai: cfg.lockedActions.map(x => t(`larang.${x}`)).join(" · ") }) : t("larang.tiada");
-  document.getElementById("panel-parti").innerHTML = `${kadMesyuarat(s, ui)}
+  document.getElementById("panel-parti").innerHTML = `${bannerBebas(s)}${kadTawaran(s)}${kadMesyuarat(s, ui)}
     <section class="card">
       <div class="row"><b style="color:${cfg.color}">${cfg.shortName} · ${t(`enjin.${cfg.baseEngine}`)}</b><span class="stat-pill">${t("party.kedudukan")} <strong>${pi.internalStanding}</strong></span></div>
       ${kadPemilihan(s, cfg)}
@@ -163,5 +165,5 @@ export function renderParty(s, ui = {}) {
       <h3>${t("aksi.tajuk")}</h3>
       ${aksi}
       <p class="muted small">${larang}</p>
-    </section>${kadKeputusan(s, cfg)}${kadPimpinan(s, cfg)}`;
+    </section>${kadKeputusan(s, cfg)}${kadPimpinan(s, cfg)}${kadKeluar(s, ui)}`;
 }

@@ -1,4 +1,4 @@
-// tools/ujian-pelayar.mjs — ujian pelayar Fasa 1–5 (node tools/ujian-pelayar.mjs; SHOT=/tmp/x.png untuk tangkap skrin).
+// tools/ujian-pelayar.mjs — ujian pelayar Fasa 1–6 (node tools/ujian-pelayar.mjs; SHOT=/tmp/x.png untuk tangkap skrin).
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { createRequire } from "node:module";
 const require = createRequire(import.meta.url); const { chromium } = require("playwright");
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -115,6 +115,32 @@ const b10 = tkj.match(/\b(Kementerian|Prestasi|Bajet|Waktu Pertanyaan|Sokongan|p
 await pg.click('#hud [data-act="lang"][data-v="bm"]');
 await pg.click('[data-act="next"]'); await pg.click('#tabs [data-v="kerajaan"]'); semak(/Dewan Rakyat · Mesyuarat 1 2028/.test(await pg.innerText("#panel-kerajaan")), "keputusan sidang lalu");
 await pg.click("#hud .gear"); semak(!(await pg.locator("#panel-tetapan").isHidden()), "Tetapan melalui ⚙️");
+// ---------- Fasa 6: Kerjaya ----------
+await pg.click('#hud .gear'); await pg.selectOption("#baharu-parti", "UMNO"); await pg.click('[data-act="baharu"]'); await pg.click('[data-act="baharu"]');
+await ubah("s.player.wakil = { jenis: 'parlimen', kerusi: 'Padang Seri', sejak: 2027, pru: 16 }; s.kerjaya.tawaran = { parti: 'PKR', pangkat: 2, mula: s.meta.turn }; s.player.reputation = 70;");
+await pg.reload(); await pg.waitForSelector("#hud .logo");
+semak(/Tawaran lompat parti/.test(await pg.innerText("#hud")), "sepanduk tawaran");
+semak(/Perkara 49A/.test(await pg.innerText("#panel-parti")), "amaran antilompat");
+await pg.click('[data-act="krTerima"]'); semak(/PRK Padang Seri/.test(await pg.innerText("#hud")), "sepanduk PRK");
+await pg.click('#tabs [data-v="kawasan"]'); semak(/PRK P\. Padang Seri/.test(await pg.innerText("#panel-kawasan")), "kad PRK");
+await pg.click('[data-act="prkKempen"][data-id="CERAMAH"]');
+if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT.replace(".png", "-prk.png"), fullPage: true });
+await pg.click('#tabs [data-v="profil"]'); const pf = await pg.innerText("#panel-profil");
+semak(/Riwayat Kerjaya/.test(pf) && /Lompat parti: UMNO → PKR/.test(pf) && /Keluarga/.test(pf), "profil: riwayat & keluarga");
+semak(await pg.locator("#panel-profil .tl .pt").first().innerText() === "PKR" && await pg.locator("#panel-profil .tl .pt").last().innerText() === "UMNO", "riwayat: parti pada masa itu");
+await pg.click('[data-act="krMasa"]'); semak(/✓/.test(await pg.innerText("#panel-profil")), "masa keluarga");
+semak(await pg.evaluate(() => document.documentElement.scrollWidth <= 390), "lebar profil");
+if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT.replace(".png", "-profil.png"), fullPage: true });
+await pg.click('#hud [data-act="lang"][data-v="en"]'); const pe = await pg.innerText("#panel-profil");
+const b11 = pe.match(/\b(Riwayat|Keluarga|Pasangan|Keharmonian|Umur|Gelaran|Lompat|Menyertai|Bersara|bulan|Masa bersama)\b/g); semak(!b11, "BM bocor (profil): " + JSON.stringify(b11));
+await pg.click('#hud [data-act="lang"][data-v="bm"]');
+await ubah("s.kerjaya.umur = 62;"); await pg.reload(); await pg.waitForSelector("#hud .logo"); await pg.click('#tabs [data-v="profil"]');
+await pg.click('[data-act="krBersara"]'); semak(/Rumusan Kerjaya/.test(await pg.innerText("#panel-profil")) && await pg.locator('#hud [data-act="next"]').isDisabled(), "rumusan & permainan beku");
+const [dl] = await Promise.all([pg.waitForEvent("download"), pg.click('[data-act="krKongsi"]')]); semak(/\.png$/.test(dl.suggestedFilename()), "kad PNG");
+if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT.replace(".png", "-rumusan.png"), fullPage: true });
+await pg.click('#hud [data-act="lang"][data-v="en"]'); const re = await pg.innerText("#panel-profil");
+const b12 = re.match(/\b(Rumusan|Legasi|Puncak|Pencapaian|daripada|bersara|Kongsi|Permainan)\b/g); semak(!b12, "BM bocor (rumusan): " + JSON.stringify(b12));
+await pg.click('#hud [data-act="lang"][data-v="bm"]');
 if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT, fullPage: true });
 semak(!err.length, "Ralat JavaScript: " + err.length + " " + JSON.stringify(err));
 await br.close(); srv.close();

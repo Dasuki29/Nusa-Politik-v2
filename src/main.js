@@ -1,4 +1,4 @@
-// src/main.js — Nusa Politik 2.0 (Fasa 5: Kerajaan). Kitaran: tindakan (AP) -> Bulan Seterusnya -> Pemilihan Parti setiap 3 tahun.
+// src/main.js — Nusa Politik 2.0 (Fasa 6: Kerjaya). Kitaran: tindakan (AP) -> Bulan Seterusnya -> Pemilihan Parti setiap 3 tahun.
 import { store } from "./core/store.js";
 import { bulanSeterusnya } from "./core/turn.js";
 import * as EL from "./core/election.js";
@@ -10,6 +10,9 @@ import { renderKronik } from "./ui/kronik.js";
 import { renderKawasan } from "./ui/kawasan.js";
 import { renderKerajaan } from "./ui/kerajaan.js";
 import * as KJ from "./core/kerajaan.js";
+import * as KR from "./core/kerjaya.js";
+import * as PRU2 from "./core/pru.js";
+import { kongsiKad } from "./ui/kerjaya.js";
 import * as MS from "./core/mesyuarat.js";
 import * as KW from "./core/kawasan.js";
 import * as PRU from "./core/pru.js";
@@ -18,7 +21,7 @@ import { renderTetapan } from "./ui/tetapan.js";
 
 const TAB = ["parti", "kawasan", "kerajaan", "kronik", "profil", "tetapan"];
 const NAV = ["parti", "kawasan", "kerajaan", "kronik", "profil"];   // Tetapan: butang ⚙️ dalam HUD
-const ui = { tab: "parti", sahkan: false, mesej: "", mesejOk: true, namaDraf: null, partiDraf: null, msDraf: {} };
+const ui = { tab: "parti", sahkan: false, mesej: "", mesejOk: true, namaDraf: null, partiDraf: null, msDraf: {}, lompatDraf: null, lompatSahkan: false };
 
 function lukisTab() {
   TAB.forEach(id => { document.getElementById(`panel-${id}`).hidden = id !== ui.tab; });
@@ -34,11 +37,25 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
   const act = b.dataset.act;
   if (act !== "baharu") ui.sahkan = false;
+  if (act !== "krKeluar") ui.lompatSahkan = false;
   if (act === "next") { ui.msDraf = {}; store.update(s => bulanSeterusnya(s)); }
   else if (act === "aksi") executePartyAction(b.dataset.id);
   else if (act === "ms") { const i = +b.dataset.i; store.update(s => MS.pilih(s, i, b.dataset.r, b.dataset.d || "sokong")); delete ui.msDraf[i]; lukis(); }
   else if (act === "msDraf") { ui.msDraf[b.dataset.i] = b.dataset.v || undefined; lukis(); }
   else if (act === "isu") store.update(s => KW[{ selesai: "selesai", bawa: "bawa", abai: "abai" }[b.dataset.v]](s, b.dataset.id));
+  else if (act === "krTerima") store.update(s => KR.terimaTawaran(s));
+  else if (act === "krTolak") store.update(s => KR.tolakTawaran(s));
+  else if (act === "krKeluar") {
+    const el = document.getElementById("lompat-parti"); ui.lompatDraf = el ? el.value : ui.lompatDraf;
+    if (!ui.lompatSahkan) { ui.lompatSahkan = true; lukis(); return; }
+    ui.lompatSahkan = false; const v = ui.lompatDraf; ui.lompatDraf = null; store.update(s => KR.lompat(s, v));
+  }
+  else if (act === "krMasa") store.update(s => KR.masaKeluarga(s));
+  else if (act === "krPeristiwa") store.update(s => KR.jawabPeristiwa(s, b.dataset.v === "1"));
+  else if (act === "krBersara") store.update(s => KR.bersara(s));
+  else if (act === "krKongsi") kongsiKad(store.getState());
+  else if (act === "krBaharu") { ui.tab = "tetapan"; lukis(); }
+  else if (act === "prkKempen") store.update(s => PRU2.kempen(s, b.dataset.id, true));
   else if (act === "kjIsu") store.update(s => KJ.pilihIsu(s, b.dataset.id));
   else if (act === "kjLawatan") store.update(s => KJ.lawatan(s));
   else if (act === "kjPM") store.update(s => KJ.tindakanPM(s, b.dataset.id));
@@ -71,6 +88,7 @@ document.addEventListener("click", (e) => {
 
 document.addEventListener("change", (e) => {
   const el = e.target;
+  if (el.id === "lompat-parti") { ui.lompatDraf = el.value; ui.lompatSahkan = false; lukis(); return; }
   if (el.id === "baharu-parti") { ui.partiDraf = el.value; ui.sahkan = false; lukis(); return; }
   if (el.dataset && el.dataset.act === "import" && el.files && el.files[0]) {
     el.files[0].text().then(tx => { const ok = store.importJSON(tx); ui.mesej = t(ok ? "simpan.importOk" : "simpan.importGagal"); ui.mesejOk = ok; lukis(); });

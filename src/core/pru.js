@@ -6,6 +6,7 @@ import { GABUNGAN, KERUSI_ASAS, MAJORITI, JUMLAH, PESAING, CENDERUNG, JENIS_MOD,
 import { rngBenih, normal, namaNPC } from "./npc.js";
 import * as KW from "./kawasan.js";
 import * as CT from "./contest.js";
+import { catat } from "./riwayat.js";
 
 export const CONFIG = {
   BUBAR_PRU16: { y: 2027, m: [6, 7, 8] }, SELANG: [48, 58],
@@ -28,6 +29,7 @@ export function keadaanBaharu(partyId, nama) {
 /** Peluang dicalonkan bagi jenis kerusi. */
 export function peluangCalon(s, jenis) {
   const p = s.player, pi = s.partyInternal, K = s.kawasan, E = PARTIES[p.partyId].baseEngine, P = s.pru;
+  if (s.kerjaya && s.kerjaya.bebas) return 0;
   if (!KW.kelayakan(s)[jenis].layak && !(p.wakil && p.wakil.jenis === jenis)) return 0;
   if (E === "ULAMAK_MOVEMENT" && pi.secondaryCurrency < CONFIG.RESTU_MIN) return 0;
   let x = 0.25 + pi.internalStanding / 200 + (K.sokongan - 50) / 100 + P.bonus + (jenis === "dun" ? CONFIG.DUN_MUDAH : 0);
@@ -61,8 +63,8 @@ export function mohon(s) {
 }
 
 /** Bina pertandingan kerusi (pesaing berbenih). */
-function binaKerusi(s, jenis) {
-  const K = s.kawasan, gab = gabunganPemain(s), r = rngBenih(`kerusi|${s.pru.bil}|${jenis}|${s.player.name}`);
+function binaKerusi(s, jenis, benih = `kerusi|${s.pru.bil}|${jenis}|${s.player.name}`) {
+  const K = s.kawasan, gab = gabunganPemain(s), r = rngBenih(benih);
   let senarai = [...new Set([gab, ...PESAING[K.wilayah]])];
   // ⚠️ Kerjasama kerajaan perpaduan (seperti PRN 2023): rakan sekerajaan tidak bertanding menentang anda di Semenanjung.
   const rakan = K.wilayah === "semenanjung" && s.parliament.rulingCoalition.includes(gab) ? senarai.filter(g => g !== gab && s.parliament.rulingCoalition.includes(g)) : [];
@@ -98,7 +100,7 @@ export function bahagian(s, c = s.pru.calon, ay = ayunan(s)) {
   const ms = c.calon.map(x => {
     if (x.gab === "BEBAS") return 3;
     let v = asas(x.gab) + (x.pemain ? pindah * CONFIG.PINDAH : pindah * (1 - CONFIG.PINDAH) / Math.max(1, c.calon.length - 1));
-    if (x.pemain) v += (K.sokongan - 50) / 4 + (K.jentera - 30) / 10 + (p.reputation - 50) / 10 + Math.min(CONFIG.KEMPEN_MAKS, s.pru.kempen) + (p.wakil && p.wakil.jenis === c.jenis ? CONFIG.PENYANDANG : 0);
+    if (x.pemain) v += (K.sokongan - 50) / 4 + (K.jentera - 30) / 10 + (p.reputation - 50) / 10 + Math.min(CONFIG.KEMPEN_MAKS, c.kempen != null ? c.kempen : s.pru.kempen) + (p.wakil && p.wakil.jenis === c.jenis ? CONFIG.PENYANDANG : 0);
     return Math.max(1, v);
   });
   const j = ms.reduce((a, b) => a + b, 0);
@@ -111,8 +113,8 @@ function undiSekali(s, c, asas, rng) {
   return c.calon.map((x, i) => ({ ...x, undi: Math.round(keluar * v[i] / j) })).sort((a, b) => b.undi - a.undi);
 }
 /** Tinjauan: ayunan nasional belum diketahui (disimulasi dalam setiap larian). */
-export function anggar(s) {
-  const c = s.pru.calon, asas = bahagian(s, c, null), r = rngBenih(`pru-anggar|${s.meta.turn}|${s.pru.kempen}`), n = CONFIG.ULANGAN, kp = []; let m = 0, mk = 0;
+export function anggar(s, c = s.pru.calon) {
+  const asas = bahagian(s, c, null), r = rngBenih(`pru-anggar|${s.meta.turn}|${c.kempen != null ? c.kempen : s.pru.kempen}`), n = CONFIG.ULANGAN, kp = []; let m = 0, mk = 0;
   for (let i = 0; i < n; i++) {
     const ay = c.calon.map(() => normal(r, 0, CONFIG.AYUNAN_NASIONAL)), a2 = asas.map((x, j) => x + ay[j]);
     if (undiSekali(s, c, a2, r)[0].pemain) { m++; mk++; } if ((i + 1) % 30 === 0) { kp.push(mk / 30); mk = 0; }
@@ -121,20 +123,20 @@ export function anggar(s) {
   return { asas, peluang: pc, julat: [had(pc - sd, 0, 1), had(pc + sd, 0, 1)] };
 }
 
-export function bolehKempen(s, id) {
+export function bolehKempen(s, id, prk = false) {
   const P = s.pru, a = KEMPEN.find(x => x.id === id), p = s.player;
-  if (P.fasa !== "kempen" || !P.calon || !a) return "sebab.tiada";
+  if (prk ? !(P.prk && P.prk.calon) : (P.fasa !== "kempen" || !P.calon) || !a) return "sebab.tiada";
   if ((a.kos.ap || 0) > p.ap) return "sebab.ap";
   if ((a.kos.myr || 0) > p.personalFunds) return "sebab.myr";
   return null;
 }
-export function kempen(s, id) {
-  if (bolehKempen(s, id)) return false;
+export function kempen(s, id, prk = false) {
+  if (bolehKempen(s, id, prk)) return false;
   const a = KEMPEN.find(x => x.id === id), P = s.pru, p = s.player;
   p.ap -= a.kos.ap || 0; p.personalFunds -= a.kos.myr || 0;
-  P.kempen += a.undi; if (a.rep) p.reputation = had(p.reputation + a.rep, 0, 100);
+  if (prk) { P.prk.calon.kempen += a.undi; if (a.sprm) P.prk.wang = (P.prk.wang || 0) + 1; } else P.kempen += a.undi; if (a.rep) p.reputation = had(p.reputation + a.rep, 0, 100);
   if (a.jentera) s.kawasan.jentera = had(s.kawasan.jentera + a.jentera, 0, 100);
-  if (a.sprm) { p.sprmHeat = had(p.sprmHeat + a.sprm, 0, 100); s.meta.risikoBulanIni = true; P.wang += 1; }
+  if (a.sprm) { p.sprmHeat = had(p.sprmHeat + a.sprm, 0, 100); s.meta.risikoBulanIni = true; if (!prk) P.wang += 1; }
   berita(s, `berita.pru_${id}`); return true;
 }
 
@@ -151,10 +153,29 @@ function nasional(s, rng) {
   return { kerusi: k, kerajaan, jumlahKerajaan: jum, tergantung: k[terbesar] < MAJORITI, pm: terbesar };
 }
 
+/** PRK (pilihan raya kecil) selepas kerusi dikosongkan (Perkara 49A). Pemain calon parti baharu. */
+export const PRK_BULAN = 2;
+export function mulaPRK(s, w) {
+  const c = binaKerusi(s, w.jenis, `prk|${s.meta.turn}|${w.kerusi}`); c.kempen = 0; c.kerusi = w.kerusi;
+  s.pru.prk = { jenis: w.jenis, kerusi: w.kerusi, mula: s.meta.turn, calon: c, wang: 0 };
+}
+function prosesPRK(s, rng) {
+  const P = s.pru, k = P.prk; if (!k || s.meta.turn - k.mula < PRK_BULAN) return;
+  const jadual = undiSekali(s, k.calon, bahagian(s, k.calon), rng); let menang = jadual[0].pemain;
+  const petisyen = menang && k.wang > 0 && rng() < 1 - Math.pow(1 - CONFIG.PETISYEN, k.wang); if (petisyen) menang = false;
+  P.prkLalu = { kerusi: k.kerusi, jenis: k.jenis, jadual, menang, petisyen, majoriti: jadual[0].undi - jadual[1].undi, turn: s.meta.turn };
+  if (s.kerjaya) s.kerjaya.pruBertanding += 1;
+  if (menang) { s.player.wakil = { jenis: k.jenis, kerusi: k.kerusi, sejak: s.meta.year, pru: "PRK" }; if (s.kerjaya) s.kerjaya.pruMenang += 1; catat(s, "rw.prk_menang", { kerusi: k.kerusi }); berita(s, "berita.prk_menang", { kerusi: k.kerusi, m: P.prkLalu.majoriti }); }
+  else { catat(s, "rw.prk_kalah", { kerusi: k.kerusi }); berita(s, "berita.prk_kalah", { kerusi: k.kerusi }); }
+  P.prk = null;
+}
+
 /** Dipanggil selepas bulan bertukar. */
 export function bulan(s, rng = Math.random) {
   const P = s.pru, now = kunci(s.meta.year, s.meta.monthIdx), b = kunci(P.bubar.y, P.bubar.m);
+  prosesPRK(s, rng);
   if (!P.fasa && now === b) {
+    if (P.prk) P.prk = null;   // kerusi dipertandingkan dalam PRU
     Object.assign(P, { fasa: "pencalonan", pilihan: null, mohon: false, tindakan: [], bonus: 0, kurangKomponen: 0, calon: null, kempen: 0, wang: 0 });
     const ly = KW.kelayakan(s), pw = s.player.wakil;
     P.pilihan = pw ? pw.jenis : ly.parlimen.layak ? "parlimen" : ly.dun.layak ? "dun" : null;
@@ -176,16 +197,19 @@ export function bulan(s, rng = Math.random) {
     let kep = null;
     if (P.dicalonkan) {
       const jadual = undiSekali(s, P.calon, bahagian(s), rng), menang = jadual[0].pemain;
+      if (s.kerjaya) s.kerjaya.pruBertanding += 1;
       kep = { kerusi: P.calon.kerusi, jenis: P.calon.jenis, pemilih: P.calon.pemilih, jadual, menang, majoriti: jadual[0].undi - jadual[1].undi, petisyen: false };
       if (menang && P.wang > 0 && rng() < 1 - Math.pow(1 - CONFIG.PETISYEN, P.wang)) { kep.petisyen = true; kep.menang = false; }
       const pi = s.partyInternal;
       if (kep.menang) {
         p.wakil = { jenis: P.calon.jenis, kerusi: P.calon.kerusi, sejak: s.meta.year, pru: P.bil };
+        catat(s, "rw.pru_menang", { kerusi: kep.kerusi, n: P.bil }); if (s.kerjaya) s.kerjaya.pruMenang += 1;
         pi.internalStanding = had(pi.internalStanding + CONFIG.MENANG.standing, 0, 100); p.reputation = had(p.reputation + CONFIG.MENANG.rep, 0, 100);
         s.kawasan.sokongan = had(s.kawasan.sokongan + CONFIG.MENANG.sokongan, 0, 100);
         berita(s, "berita.pru_menang", { kerusi: kep.kerusi, m: kep.majoriti });
       } else {
         if (p.wakil && p.wakil.jenis === P.calon.jenis) p.wakil = null;
+        catat(s, "rw.pru_kalah", { kerusi: kep.kerusi, n: P.bil });
         pi.internalStanding = had(pi.internalStanding + CONFIG.KALAH.standing, 0, 100);
         if (kep.petisyen) { p.reputation = had(p.reputation + CONFIG.PETISYEN_REP, 0, 100); berita(s, "berita.pru_petisyen", { kerusi: kep.kerusi }); }
         else berita(s, "berita.pru_kalah", { kerusi: kep.kerusi });

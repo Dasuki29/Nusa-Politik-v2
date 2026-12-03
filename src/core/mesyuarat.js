@@ -26,6 +26,7 @@ export const peringkatBulan = (m) => PERINGKAT.find(p => JADUAL[p] === m) || nul
 
 export function hadir(s, p) {
   const r = s.player.rankIdx, pi = s.partyInternal;
+  if (s.kerjaya && s.kerjaya.bebas) return false;
   if (p === "cawangan") return true;
   if (p === "bahagian") return r >= CONFIG.HADIR_BAHAGIAN;
   return r >= CONFIG.HADIR_PUSAT.pangkat || pi.internalStanding >= CONFIG.HADIR_PUSAT.kedudukan;

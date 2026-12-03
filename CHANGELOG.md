@@ -1,5 +1,20 @@
 # Catatan Perubahan
 
+## v2.6.0 — Fasa 6: Kerjaya (mockup dipersetujui 3 Dis 2026; fasa terakhir pelan berperingkat)
+
+- **Lompat parti** (tab Parti):
+  - Tawaran daripada parti lain (8% sebulan) apabila Reputasi ≥ 55 atau wakil rakyat dan Kedudukan ≤ 35; luput 2 bulan; pangkat baharu 1–3, Kedudukan 35, Reputasi −8, Sokongan Kawasan −15.
+  - Keluar sendiri (dua kali tekan untuk sahkan): pangkat 0, Kedudukan 15, Reputasi −12; had sekali setiap 3 tahun; hanya parti yang bertanding di wilayah kawasan anda.
+  - **Undang-undang antilompat (Perkara 49A)**: wakil rakyat yang keluar parti → kerusi dikosongkan → **PRK** 2 bulan kemudian (kempen 4 tindakan, calon parti baharu). Jawatan kerajaan dilucutkan.
+  - **Dipecat** (ingkar whip 3 kali, menggantikan "digantung" Fasa 5): wakil / ahli bebas, kerusi kekal (pengecualian 49A); gerak parti, pemilihan, mesyuarat & pencalonan PRU tidak tersedia sehingga menyertai parti lain (tanpa PRK).
+- **Riwayat Kerjaya** (Profil): setiap peristiwa (mula, pemilihan, PRU / PRK, lantikan, lompat, pecat, gelaran, tamat) direkod dengan **parti pada masa itu**, jadi sejarah UMNO → PKR → DAP kekal tepat (isu v1).
+- **Umur & keluarga**: umur mula 35 (+1 setiap Januari); pasangan & anak rekaan; Keharmonian (−2 jika semua AP digunakan, Masa bersama keluarga +8, bawah 30 risiko skandal); 4 peristiwa keluarga (anak sertai sayap, saham pasangan, majlis kahwin, cuti).
+- **Gelaran**: Datuk (24 bulan berjawatan kerajaan), Tan Sri (48 bulan Menteri / MB / TPM / PM), Tun (12 bulan PM); awalan pada nama & pasangan (Datin / Puan Sri / Toh Puan).
+- **Rumusan Kerjaya**: tamat apabila bersara (umur ≥ 60), umur 75, atau dipenjara (ditahan SPRM kali kedua). Skor Legasi, tahap (Ahli Biasa → Legenda Politik), puncak jawatan kerajaan & parti (dengan parti), pilihan raya dimenangi, sejarah parti, gelaran, siasatan SPRM, pencapaian; **kad PNG** untuk dikongsi; permainan dibekukan.
+- ⚠️ Kebarangkalian tawaran, kos lompat, keharmonian, syarat gelaran, had umur dan formula Legasi ialah nilai permainan. Pengecualian kerusi bagi ahli yang dipecat kemudian menyertai parti lain dimodelkan secara ringkas. Semua nama watak rekaan.
+- Simpanan 2.1–2.5 dimigrasi automatik (riwayat bermula dari titik migrasi).
+- Ujian: `tools/ujian.mjs` (49), `tools/ujian-pelayar.mjs` (+ tawaran, PRK, riwayat, keluarga, rumusan & kad PNG, BM/EN, 390px).
+
 ## v2.5.0 — Fasa 5: Kerajaan (mockup dipersetujui 3 Dis 2026)
 
 - **Tab baharu 🇲🇾 Kerajaan**; Tetapan berpindah ke butang ⚙️ dalam HUD (tab bawah kekal 5).

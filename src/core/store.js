@@ -5,8 +5,9 @@ import { kawasanBaharu } from "./kawasan.js";
 import { keadaanBaharu as msBaharu } from "./mesyuarat.js";
 import { keadaanBaharu as pruBaharu } from "./pru.js";
 import { keadaanBaharu as kjBaharu } from "./kerajaan.js";
+import { keadaanBaharu as krBaharu } from "./kerjaya.js";
 
-export const VERSI = "2.5.0";
+export const VERSI = "2.6.0";
 const KUNCI = "nusa2_simpan";
 
 export function keadaanBaharu(partyId = "UMNO", name = "Ahmad Razak") {
@@ -17,12 +18,13 @@ export function keadaanBaharu(partyId = "UMNO", name = "Ahmad Razak") {
     election: { year: 2028, month: 4, daftar: false },
     parliament: { rulingCoalition: ["PH", "BN", "GPS", "GRS"], oppositionCoalition: ["PN"], pmApproval: 62, majoritySeats: 147, nextElectionTurns: 48 },
     pimpinan: pimpinanBaharu(partyId, name), keputusan: null,
-    kawasan: kawasanBaharu(partyId, name), mesyuarat: msBaharu(), pru: pruBaharu(partyId, name), kerajaan: kjBaharu(partyId, name),
+    kawasan: kawasanBaharu(partyId, name), mesyuarat: msBaharu(), pru: pruBaharu(partyId, name), kerajaan: kjBaharu(partyId, name), kerjaya: krBaharu(partyId, name),
+    riwayat: [{ y: 2026, m: 0, pt: partyId, k: "rw.mula", v: { jawatan: PARTIES[partyId].ranks[0] } }],
     newsFeed: [{ k: "berita.mula", v: { parti: PARTIES[partyId].shortName }, turn: 1 }]
   };
 }
 
-/** Migrasi simpanan lama (2.1.x / 2.2.x): isi medan Fasa 2–5. */
+/** Migrasi simpanan lama (2.1.x / 2.2.x): isi medan Fasa 2–6. */
 function migrasi(x) {
   if (!x.pimpinan) x.pimpinan = pimpinanBaharu(x.player.partyId, x.player.name);
   if (!("keputusan" in x)) x.keputusan = null;
@@ -31,6 +33,8 @@ function migrasi(x) {
   if (!x.pru) x.pru = pruBaharu(x.player.partyId, x.player.name);
   if (!("wakil" in x.player)) x.player.wakil = null;
   if (!x.kerajaan) x.kerajaan = kjBaharu(x.player.partyId, x.player.name);
+  if (!x.kerjaya) x.kerjaya = krBaharu(x.player.partyId, x.player.name);
+  if (!x.riwayat) x.riwayat = [{ y: x.meta.year, m: x.meta.monthIdx, pt: x.player.partyId, k: "rw.migrasi", v: {} }];
   x.meta.version = VERSI;
   return x;
 }

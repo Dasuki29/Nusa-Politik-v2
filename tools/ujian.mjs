@@ -274,4 +274,50 @@ ujian("Negeri: ADUN dalam gabungan pemerintah negeri = EXCO; migrasi simpanan 2.
   sama(s.kerajaan.negeri, "PN"); sama(s.kerajaan.jawatan.kod, "EXCO");
   const lama = JSON.parse(store.eksport()); delete lama.kerajaan; betul(store.importJSON(JSON.stringify(lama))); betul(store.getState().kerajaan.pm.nama);
 });
+
+// ---------- Fasa 6: Kerjaya ----------
+const KR = await import("../src/core/kerjaya.js");
+ujian("Riwayat: parti pada masa itu kekal selepas lompat UMNO → PKR → DAP (isu v1)", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState();
+  store.update(x => { x.meta.year = 2028; x.meta.monthIdx = 3; x.partyInternal.internalStanding = 100; x.player.reputation = 100; x.election.daftar = true; x.election.cenderung = 90; x.election.kempen = 10; }); majuN(1, () => 0.5);
+  betul(KR.lompat(s, "PKR")); store.update(x => { x.kerjaya.lompatAkhir -= 40; }); betul(KR.lompat(s, "DAP"));
+  const pts = s.riwayat.map(e => e.pt); sama(pts[0], "UMNO"); betul(s.riwayat.some(e => e.k === "rw.pangkat" && e.pt === "UMNO"), "kemenangan UMNO kekal UMNO");
+  const l = s.riwayat.filter(e => e.k === "rw.lompat"); sama(l.length, 2); sama(l[0].pt + ">" + l[1].pt, "PKR>DAP"); sama(l[0].v.dari, "UMNO"); sama(l[1].v.dari, "PKR");
+  sama(s.player.partyId, "DAP"); sama(s.player.rankIdx, 0); sama(s.partyInternal.internalStanding, 15);
+});
+ujian("Lompat sebagai wakil: Perkara 49A kosongkan kerusi, PRK 2 bulan; jawatan kerajaan dilucutkan; had 3 tahun", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState();
+  store.update(x => { x.player.wakil = { jenis: "parlimen", kerusi: "Padang Seri", sejak: 2027, pru: 16 }; x.kerajaan.jawatan = { kod: "TM", kem: "BELIA" }; x.kawasan.sokongan = 90; x.player.reputation = 80; });
+  betul(KR.lompat(s, "PKR")); sama(s.player.wakil, null); sama(s.kerajaan.jawatan, null); betul(s.pru.prk && s.pru.prk.calon, "PRK dibuka");
+  betul(s.pru.prk.calon.calon.find(c => c.pemain).gab === "PH"); sama(KR.bolehKeluar(s), "sebab.lompat");
+  betul(PRU.kempen(s, "RUMAH", true)); sama(s.pru.prk.calon.kempen, 1);
+  majuN(2, () => 0.5); sama(s.pru.prk, null); betul(s.pru.prkLalu && s.pru.prkLalu.jadual.length >= 2); betul(s.riwayat.some(e => e.k.startsWith("rw.prk_")));
+});
+ujian("Dipecat (ingkar whip 3 kali): bebas, kerusi kekal; sertai parti lain tanpa PRK", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState(); store.update(x => { x.player.wakil = { jenis: "parlimen", kerusi: "Padang Seri", sejak: 2027, pru: 16 }; });
+  KR.pecat(s); betul(s.kerjaya.bebas); sama(ER.senaraiTindakan(s).length, 0); sama(EL.status(s).jenis, "bebas"); sama(PRU.peluangCalon(s, "parlimen"), 0);
+  betul(KR.lompat(s, "PAS")); betul(s.player.wakil, "kerusi kekal"); sama(s.pru.prk || null, null); betul(!s.kerjaya.bebas); betul(s.riwayat.some(e => e.k === "rw.sertai"));
+});
+ujian("Tawaran lompat: muncul bila terpinggir; terima = pangkat baharu, Kedudukan 35, Reputasi −8", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState(); store.update(x => { x.player.reputation = 70; x.partyInternal.internalStanding = 20; x.player.rankIdx = 2; });
+  majuN(1, () => 0.01); betul(s.kerjaya.tawaran, "tawaran"); const t0 = s.kerjaya.tawaran; betul(PARTIES[t0.parti].coalition !== "BN");
+  const r = s.player.reputation; betul(KR.terimaTawaran(s)); sama(s.player.partyId, t0.parti); sama(s.player.rankIdx, t0.pangkat); sama(s.partyInternal.internalStanding, 35); sama(s.player.reputation, r - 8);
+});
+ujian("Keluarga & umur: AP habis = Keharmonian −2; masa keluarga +8; umur +1 setiap Januari; peristiwa keluarga", () => {
+  store.baharu("PAS", "Uji"); const s = store.getState(); const h = s.kerjaya.harmoni;
+  store.update(x => { x.player.ap = 0; }); majuN(1); sama(s.kerjaya.harmoni, h - 2); betul(KR.masaKeluarga(s)); sama(s.kerjaya.harmoni, h + 6); sama(KR.bolehMasa(s), "sebab.sebulan");
+  const u = s.kerjaya.umur; store.update(x => { x.meta.monthIdx = 11; }); majuN(1); sama(s.kerjaya.umur, u + 1);
+  store.update(x => { x.meta.turn += 12; }); majuN(1); betul(s.kerjaya.peristiwa, "peristiwa keluarga"); const ok = KR.jawabPeristiwa(s, false); betul(ok); sama(s.kerjaya.peristiwa, null);
+});
+ujian("Gelaran: Datuk selepas 24 bulan berjawatan; Tan Sri selepas 48 bulan Menteri", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState(); store.update(x => { x.kerajaan.jawatan = { kod: "MENTERI", kem: "KEWANGAN" }; x.kerajaan.rombakan = null; x.pru.bubar = { y: 2040, m: 0 }; x.player.wakil = { jenis: "parlimen", kerusi: "X", sejak: 2026, pru: 16 }; });
+  majuN(24); betul(s.kerjaya.gelaran.some(g => g.kod === "DATUK")); majuN(24); betul(s.kerjaya.gelaran.some(g => g.kod === "TAN_SRI")); betul(s.riwayat.some(e => e.k === "rw.gelaran"));
+});
+ujian("Tamat kerjaya: bersara ≥ 60; permainan beku; penjara pada tahanan kedua; Legasi & tahap", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState(); betul(!KR.bersara(s), "terlalu muda"); store.update(x => { x.kerjaya.umur = 61; });
+  betul(KR.bersara(s)); betul(s.kerjaya.tamat && s.kerjaya.tamat.legasi >= 0); const t0 = s.meta.turn; majuN(1); sama(s.meta.turn, t0, "beku");
+  store.baharu("UMNO", "Uji"); const u = store.getState(); store.update(x => { x.player.sprmHeat = 95; }); majuN(1); store.update(x => { x.player.sprmHeat = 95; }); majuN(1);
+  sama(u.kerjaya.tamat && u.kerjaya.tamat.sebab, "penjara"); betul(["ahli", "pemimpin", "tokoh", "negarawan", "legenda"].includes(KR.tahap(u.kerjaya.tamat.legasi)));
+  const lama = JSON.parse(store.eksport()); delete lama.kerjaya; delete lama.riwayat; betul(store.importJSON(JSON.stringify(lama))); betul(store.getState().kerjaya.umur === 35 && store.getState().riwayat.length === 1);
+});
 console.log(`${lulus} lulus, ${gagal} gagal, ${lulus + gagal} ujian.`); if (gagal) process.exitCode = 1;

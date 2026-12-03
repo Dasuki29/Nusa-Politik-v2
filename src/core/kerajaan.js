@@ -4,6 +4,8 @@ import { PARTIES } from "../data/parties.js";
 import { namaJawatan, PARTI_UTAMA, SIDANG, DUN_KERUSI, KEMENTERIAN, BAJET_TAHUNAN, PILIHAN, ISU, RUU, SOALAN } from "../data/kerajaan.js";
 import { CENDERUNG, JUMLAH, MAJORITI } from "../data/pru.js";
 import { rngBenih, normal, namaNPC } from "./npc.js";
+import { catat } from "./riwayat.js";
+import { pecat } from "./kerjaya.js";
 
 export const CONFIG = {
   ELAUN: { TM: 6000, MENTERI: 10000, TPM: 14000, PM: 20000, EXCO: 5000, MB: 9000 },
@@ -57,8 +59,10 @@ export function lantik(s, rng = Math.random, sebab = "pru") {
     else if (k.pm.pemain) k.pm = { nama: namaNPC(rngBenih(`pm2|${kini(s)}`), { melayu: 1 }, 6), gab: N ? N.pm : k.pm.gab, pemain: false };
   }
   let baru = null;
+  const bebas = s.kerjaya && s.kerjaya.bebas;
   const kp = sebab === "pru" ? had(50 + (p.reputation - 50) / 2 + (pi.internalStanding - 50) / 4) : k.kepercayaan;
-  if (w && w.jenis === "parlimen" && k.kerajaan.includes(gab)) {
+  if (bebas) baru = null;
+  else if (w && w.jenis === "parlimen" && k.kerajaan.includes(gab)) {
     if (k.pm.pemain) baru = { kod: "PM" };
     else if (sebab === "rombakan" && lama && kp < CONFIG.GUGUR) baru = null;
     else if (p.rankIdx >= 4 && rng() < 0.7) baru = { kod: "TPM" };
@@ -77,6 +81,7 @@ export function lantik(s, rng = Math.random, sebab = "pru") {
   if (baru && (sebab === "pru" || berubah)) { k.kepercayaan = kp; if (berubah) { k.prestasi = 50; k.bajet = BAJET_TAHUNAN; k.isu = null; } }
   if (baru && baru.kod === "PM" && berubah) k.kestabilan = 60;
   k.rombakan = (() => { const n = kini(s) + CONFIG.ROMBAKAN; return { y: Math.floor(n / 12), m: n % 12 }; })();
+  if (baru && berubah) catat(s, "rw.jawatan", { j: namaJawatan(baru) });
   if (baru) berita(s, sebab === "pru" ? "berita.kj_lantik" : berubah ? "berita.kj_rombak_baru" : "berita.kj_kekal", { j: namaJawatan(baru) });
   else if (lama) berita(s, "berita.kj_gugur");
   else if (w && sebab === "pru") berita(s, "berita.kj_backbench");
@@ -131,7 +136,7 @@ export function tindakanPM(s, id) {
 
 // ---------- Dewan ----------
 export const sidangBulan = (m) => SIDANG.indexOf(m);
-function sebelahKerajaan(s) { const w = s.player.wakil; return w && (w.jenis === "parlimen" ? s.kerajaan.kerajaan.includes(gabPemain(s)) : s.kerajaan.negeri === gabPemain(s)); }
+function sebelahKerajaan(s) { const w = s.player.wakil; return w && !(s.kerjaya && s.kerjaya.bebas) && (w.jenis === "parlimen" ? s.kerajaan.kerajaan.includes(gabPemain(s)) : s.kerajaan.negeri === gabPemain(s)); }
 function bolehJawab(s) { const j = s.kerajaan.jawatan, w = s.player.wakil; return !!(j && w && (w.jenis === "parlimen" ? federal(j) : ["EXCO", "MB"].includes(j.kod))); }
 export function kerusiDewan(s) {
   const w = s.player.wakil; if (!w) return null;
@@ -189,7 +194,7 @@ export function tutupDewan(s, rng = Math.random) {
     else if ((!r.pilihan || r.pilihan === "tidak") && kr) k.kepercayaan = had(k.kepercayaan + C.PONTENG.kepercayaan);
     return { id: r.id, lulus, sokong, perlu: j.perlu, pilihan: r.pilihan || "tidak", ingkar };
   });
-  if (k.ingkar >= C.INGKAR.had) { k.ingkar = 0; k.jawatan = null; pi.internalStanding = had(pi.internalStanding + C.INGKAR.gantung); berita(s, "berita.kj_gantung"); }
+  if (k.ingkar >= C.INGKAR.had) { k.ingkar = 0; k.jawatan = null; berita(s, "berita.kj_gantung"); if (s.kerjaya) pecat(s); else pi.internalStanding = had(pi.internalStanding + C.INGKAR.gantung); }
   k.dewan.lalu = { sidang: a.sidang, tahun: a.tahun, badan: a.badan, soalan: sq.pilihan, ruu: hasil };
   k.dewan.aktif = null;
   berita(s, "berita.kj_dewan_tutup", { n: hasil.filter(h => h.lulus).length });

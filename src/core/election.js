@@ -3,6 +3,7 @@
 import { PARTIES } from "../data/parties.js";
 import * as CT from "./contest.js";
 import { namaNPC, rngBenih } from "./npc.js";
+import { catat } from "./riwayat.js";
 
 export const CONFIG = {
   KITARAN: 3, BULAN: 4, TETINGKAP: 6,               // Mei; pendaftaran dibuka 6 bulan sebelum
@@ -18,6 +19,7 @@ export function tetingkapDibuka(s) { const n = bulanLagi(s); return n > 0 && n <
 export function status(s) {
   const cfg = PARTIES[s.player.partyId], top = cfg.ranks.length - 1, p = s.player, pi = s.partyInternal;
   if (p.adviser) return { jenis: "penasihat" };
+  if (s.kerjaya && s.kerjaya.bebas) return { jenis: "bebas" };
   const benih = `${s.meta.turn}|${s.election.year}`;
   const nilai = (sasaran, pertahan) => {
     if (CT.guna_konsensus(s, sasaran) && CT.konsensus(s) >= CT.ambangKonsensus(sasaran)) return { peluang: 1, julat: [1, 1], konsensus: true };
@@ -37,7 +39,7 @@ export function status(s) {
 /** Adakah pemain sedang bertanding pada pemilihan akan datang (tanpa anggaran)? */
 export function bertanding(s) {
   const cfg = PARTIES[s.player.partyId], top = cfg.ranks.length - 1, p = s.player;
-  if (p.adviser) return false;
+  if (p.adviser || (s.kerjaya && s.kerjaya.bebas)) return false;
   if (p.rankIdx === top) return !(cfg.termLimit && p.termsServed >= cfg.termLimit) && s.partyInternal.noContest !== s.election.year;
   return !!s.election.daftar;
 }
@@ -88,13 +90,13 @@ export function proses(s, rng = Math.random) {
     return r.pemain.menang;
   };
   if (st.jenis === "had_penggal") {
-    p.adviser = true;
+    p.adviser = true; catat(s, "rw.penasihat");
     berita("berita.had_penggal", { n: cfg.termLimit, jawatan: cfg.ranks[top] });
     if (s.pimpinan) { s.pimpinan.presiden = s.pimpinan.timbalan; s.pimpinan.timbalan = namaNPC(rngBenih(`ganti|${s.meta.year}`), cfg.komuniti, 5); }
   } else if (st.jenis === "pertahan") {
-    if (lawan()) { p.termsServed += 1; pi.internalStanding = CONFIG.KEDUDUKAN_PERTAHAN; menangJawatan = top; berita(st.tiadaLawan ? "berita.tiada_lawan" : st.konsensus ? "berita.konsensus" : "berita.pertahan_menang", { jawatan: cfg.ranks[top], penggal: p.termsServed }); }
+    if (lawan()) { p.termsServed += 1; pi.internalStanding = CONFIG.KEDUDUKAN_PERTAHAN; menangJawatan = top; berita(st.tiadaLawan ? "berita.tiada_lawan" : st.konsensus ? "berita.konsensus" : "berita.pertahan_menang", { jawatan: cfg.ranks[top], penggal: p.termsServed }); catat(s, "rw.pertahan", { jawatan: cfg.ranks[top], penggal: p.termsServed }); }
     else {
-      p.rankIdx = 3; pi.internalStanding = 30; berita("berita.pertahan_kalah", { jawatan: cfg.ranks[top], baru: cfg.ranks[3] });   // ⚠️ kalah: kekal ahli majlis pusat
+      p.rankIdx = 3; pi.internalStanding = 30; berita("berita.pertahan_kalah", { jawatan: cfg.ranks[top], baru: cfg.ranks[3] }); catat(s, "rw.pertahan_kalah", { jawatan: cfg.ranks[top] });   // ⚠️ kalah: kekal ahli majlis pusat
       if (s.pimpinan && s.keputusan) s.pimpinan.presiden = s.keputusan.calon[0].nama;
     }
   } else if (s.election.daftar && st.jenis === "tapisan") {
@@ -104,7 +106,7 @@ export function proses(s, rng = Math.random) {
     if (lawan()) {
       p.rankIdx = st.sasaran; pi.internalStanding = CONFIG.KEDUDUKAN_MENANG; menangJawatan = st.sasaran;
       if (st.sasaran === top) p.termsServed = 1;
-      berita(st.konsensus ? "berita.konsensus_naik" : "berita.menang", { jawatan: j });
+      berita(st.konsensus ? "berita.konsensus_naik" : "berita.menang", { jawatan: j }); catat(s, "rw.pangkat", { jawatan: j });
     } else {
       pi.internalStanding = had(pi.internalStanding + CONFIG.KEDUDUKAN_KALAH, 0, 100); berita("berita.kalah", { jawatan: j });
       if (st.sasaran >= 4 && s.pimpinan && s.keputusan) s.pimpinan[st.sasaran === top ? "presiden" : "timbalan"] = s.keputusan.calon[0].nama;

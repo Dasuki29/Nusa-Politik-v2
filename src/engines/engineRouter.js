@@ -27,6 +27,7 @@ export function kosSebenar(act, partyConfig) {
 /** Senarai tindakan yang dipaparkan: tindakan dilarang perlembagaan tidak dipaparkan sebagai kad. */
 export function senaraiTindakan(state) {
   const cfg = PARTIES[state.player.partyId], top = cfg.ranks.length - 1;
+  if (state.kerjaya && state.kerjaya.bebas) return [];
   return getActiveEngine().ACTIONS.filter(a => !cfg.lockedActions.includes(a.id)).map(a => {
     const kos = kosSebenar(a, cfg), p = state.player, pi = state.partyInternal;
     let sebab = null;
