@@ -1,108 +1,59 @@
-// src/main.js
+// src/main.js — Nusa Politik 2.0 (Fasa 1: Teras). Kitaran: tindakan (AP) -> Bulan Seterusnya -> Pemilihan Parti setiap 3 tahun.
 import { store } from "./core/store.js";
-import { PARTIES } from "./data/parties.js";
-import { renderPartyTab } from "./ui/renderPartyTab.js";
+import { bulanSeterusnya } from "./core/turn.js";
+import * as EL from "./core/election.js";
+import { executePartyAction } from "./engines/engineRouter.js";
+import { setLang, getLang, t } from "./i18n/i18n.js";
+import { renderHud } from "./ui/hud.js";
+import { renderParty } from "./ui/party.js";
+import { renderKronik } from "./ui/kronik.js";
+import { renderProfil } from "./ui/profil.js";
+import { renderTetapan } from "./ui/tetapan.js";
 
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December"
-];
+const TAB = ["parti", "kronik", "profil", "tetapan"];
+const ui = { tab: "parti", sahkan: false, mesej: "", mesejOk: true, namaDraf: null, partiDraf: null };
 
-function initPartySelector() {
-  const select = document.getElementById("party-select");
-  Object.values(PARTIES).forEach(party => {
-    const opt = document.createElement("option");
-    opt.value = party.id;
-    opt.textContent = `${party.shortName} — ${party.fullName}`;
-    select.appendChild(opt);
-  });
-
-  select.addEventListener("change", (e) => {
-    switchPlayerParty(e.target.value);
-  });
+function lukisTab() {
+  TAB.forEach(id => { document.getElementById(`panel-${id}`).hidden = id !== ui.tab; });
+  document.getElementById("tabs").innerHTML = TAB.map(id => `<button data-act="tab" data-v="${id}" class="${id === ui.tab ? "on" : ""}" aria-current="${id === ui.tab}">${{ parti: "🏛️", kronik: "📰", profil: "👤", tetapan: "⚙️" }[id]}<br>${t(`tab.${id}`)}</button>`).join("");
 }
 
-export function switchPlayerParty(newPartyId) {
-  const config = PARTIES[newPartyId];
-  if (!config) return;
-
-  store.update(state => {
-    state.player.partyId = newPartyId;
-    state.player.partyRank = config.ranks[0];
-    state.player.termsServed = 0;
-
-    // Reset internal party currencies to match the new party's constitution
-    state.partyInternal.primaryCurrency = 25;
-    state.partyInternal.secondaryCurrency = 30;
-    state.partyInternal.internalStanding = 15;
-    state.partyInternal.lockedActions = [...config.lockedActions];
-
-    state.newsFeed.unshift({
-      type: "PARTY_SWITCH",
-      text: `Joined ${config.shortName}. Active Engine switched to [${config.baseEngine}].`
-    });
-  });
+function lukis(s = store.getState()) {
+  document.title = `Nusa Politik 2.0 — ${t("app.subtajuk")}`;
+  renderHud(s); renderParty(s); renderKronik(s); renderProfil(s); renderTetapan(s, ui); lukisTab();
 }
 
-function renderTopHUD(state) {
-  const { meta, player } = state;
-  const partyConfig = PARTIES[player.partyId];
-
-  document.getElementById("hud-date").textContent =
-    `${meta.month} ${meta.year} • Turn ${meta.turn} (${meta.phase})`;
-
-  document.getElementById("party-select").value = player.partyId;
-  document.getElementById("engine-badge").innerHTML =
-    `Engine: <strong>${partyConfig.baseEngine}</strong>`;
-
-  document.getElementById("hud-stats").innerHTML = `
-    <div class="stat-pill">Rank: <strong>${player.partyRank}</strong></div>
-    <div class="stat-pill">Personal Funds: <strong>RM ${player.personalFunds.toLocaleString()}</strong></div>
-    <div class="stat-pill">Reputation: <strong>${player.reputation}%</strong></div>
-    <div class="stat-pill">SPRM Heat: <strong style="color:${player.sprmHeat > 60 ? '#ef4444' : '#38bdf8'}">${player.sprmHeat}%</strong></div>
-  `;
-}
-
-function renderNewsFeed(state) {
-  const container = document.getElementById("news-feed");
-  if (!state.newsFeed.length) {
-    container.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem;">No political developments yet.</p>`;
-    return;
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
+  const act = b.dataset.act;
+  if (act !== "baharu") ui.sahkan = false;
+  if (act === "next") store.update(s => bulanSeterusnya(s));
+  else if (act === "aksi") executePartyAction(b.dataset.id);
+  else if (act === "daftar") store.update(s => EL.daftar(s));
+  else if (act === "tab") { ui.tab = b.dataset.v; ui.mesej = ""; lukis(); window.scrollTo(0, 0); }
+  else if (act === "lang") { setLang(b.dataset.v); lukis(); }
+  else if (act === "eksport") {
+    const a = document.createElement("a"), s = store.getState();
+    a.href = URL.createObjectURL(new Blob([store.eksport()], { type: "application/json" }));
+    a.download = `nusa-politik-2-${s.player.partyId}-${s.meta.year}-${s.meta.monthIdx + 1}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } else if (act === "baharu") {
+    ui.namaDraf = document.getElementById("baharu-nama").value;
+    if (!ui.sahkan) { ui.sahkan = true; lukis(); return; }
+    const nama = (ui.namaDraf || "").trim() || "Ahmad Razak", parti = document.getElementById("baharu-parti").value;
+    ui.sahkan = false; ui.namaDraf = null; ui.partiDraf = null; ui.tab = "parti"; store.baharu(parti, nama);
   }
-
-  container.innerHTML = state.newsFeed.slice(0, 12).map(item => `
-    <div class="news-item">
-      <span style="color: var(--accent); font-weight: 600;">[${item.type}]</span> ${item.text}
-    </div>
-  `).join("");
-}
-
-function bindGlobalControls() {
-  document.getElementById("btn-next-turn").addEventListener("click", () => {
-    store.update(state => {
-      state.meta.turn += 1;
-      const nextMonthIdx = (MONTHS.indexOf(state.meta.month) + 1) % 12;
-      if (nextMonthIdx === 0) state.meta.year += 1;
-      state.meta.month = MONTHS[nextMonthIdx];
-
-      // Monthly passive income & standing drift
-      state.player.personalFunds += 12000;
-      state.newsFeed.unshift({
-        type: "TURN",
-        text: `Advanced to ${state.meta.month} ${state.meta.year}. Monthly allowance credited.`
-      });
-    });
-  });
-}
-
-// Subscribe all UI views to the central reactive store
-store.subscribe((state) => {
-  renderTopHUD(state);
-  renderPartyTab(state);
-  renderNewsFeed(state);
 });
 
-// Boot application
-initPartySelector();
-bindGlobalControls();
-switchPlayerParty(store.getState().player.partyId);
+document.addEventListener("change", (e) => {
+  const el = e.target;
+  if (el.id === "baharu-parti") { ui.partiDraf = el.value; ui.sahkan = false; lukis(); return; }
+  if (el.dataset && el.dataset.act === "import" && el.files && el.files[0]) {
+    el.files[0].text().then(tx => { const ok = store.importJSON(tx); ui.mesej = t(ok ? "simpan.importOk" : "simpan.importGagal"); ui.mesejOk = ok; lukis(); });
+  }
+});
+document.addEventListener("input", (e) => { if (e.target.id === "baharu-nama") ui.namaDraf = e.target.value; });
+
+store.subscribe(lukis);
+setLang(getLang());
+lukis();

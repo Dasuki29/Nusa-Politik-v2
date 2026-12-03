@@ -1,0 +1,86 @@
+// tools/ujian.mjs — ujian unit Fasa 1 (node tools/ujian.mjs). Stub localStorage untuk Node.
+globalThis.localStorage = { _m: new Map(), getItem(k) { return this._m.has(k) ? this._m.get(k) : null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } };
+globalThis.document = { documentElement: { lang: "ms" } };
+const { store, keadaanBaharu } = await import("../src/core/store.js");
+const { bulanSeterusnya, risikoSiasatan } = await import("../src/core/turn.js");
+const EL = await import("../src/core/election.js");
+const ER = await import("../src/engines/engineRouter.js");
+const { PARTIES } = await import("../src/data/parties.js");
+const { t, setLang } = await import("../src/i18n/i18n.js");
+const { BM } = await import("../src/i18n/bm.js"); const { EN } = await import("../src/i18n/en.js");
+
+let lulus = 0, gagal = 0;
+function ujian(nama, fn) { try { fn(); lulus++; } catch (e) { gagal++; console.log("✗ " + nama + ": " + e.message); } }
+const betul = (c, m) => { if (!c) throw new Error(m || "salah"); };
+const sama = (a, b, m) => { if (a !== b) throw new Error((m || "") + ` (${JSON.stringify(a)} != ${JSON.stringify(b)})`); };
+const majuN = (n, rng = () => 0.99) => { for (let i = 0; i < n; i++) store.update(s => bulanSeterusnya(s, rng)); };
+
+ujian("kamus BM & EN mempunyai kunci yang sama", () => { const a = Object.keys(BM).sort().join(), b = Object.keys(EN).sort().join(); sama(a, b); });
+ujian("semua kunci aksi / larangan / enjin ada dalam kamus", () => {
+  for (const p of Object.values(PARTIES)) {
+    betul(BM[`enjin.${p.baseEngine}`], p.id); p.lockedActions.forEach(x => betul(BM[`larang.${x}`], x));
+    ER.engineFor(p.id).ACTIONS.forEach(a => { betul(BM[`aksi.${a.id}`] && BM[`aksi.${a.id}.d`] && BM[`berita.${a.id}`], a.id); });
+    sama(p.ranks.length, 6, p.id); p.ranks.forEach(r => betul(r.bm && r.en, p.id));
+  }
+});
+ujian("tangga GPS/GRS/WARISAN: jawatan parti sahaja", () => { ["GPS", "GRS", "WARISAN"].forEach(id => PARTIES[id].ranks.forEach(r => betul(!/ADUN|Menteri|Premier|Parlimen/.test(r.bm), r.bm))); });
+ujian("AP dihadkan; tindakan tolak AP & dana", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState(); sama(s.player.ap, 6);
+  betul(ER.executePartyAction("BAHAGIAN_LOBBY").ok); sama(s.player.ap, 4); sama(s.player.personalFunds, 40000);
+  betul(ER.executePartyAction("BAHAGIAN_LOBBY").ok); betul(ER.executePartyAction("BAHAGIAN_LOBBY").ok); sama(s.player.ap, 0);
+  betul(!ER.executePartyAction("DIRECT_CASH_PATRONAGE").ok, "AP habis");
+});
+ujian("mata wang diisi semula setiap bulan (Dana Naungan tidak mati)", () => {
+  store.baharu("UMNO", "Uji"); let n = 0;
+  for (let m = 0; m < 24; m++) { while (ER.executePartyAction("DIRECT_CASH_PATRONAGE").ok) n++; store.update(s => { s.player.sprmHeat = 0; bulanSeterusnya(s, () => 0.99); }); }
+  betul(n >= 6, "naungan digunakan " + n + " kali dalam 24 bulan");
+});
+ujian("kad dilarang tidak dipaparkan; senarai mengikut parti", () => {
+  store.baharu("PKR", "Uji"); const ids = ER.senaraiTindakan(store.getState()).map(a => a.id); betul(!ids.includes("DIRECT_CASH_PATRONAGE") && !ids.includes("NO_CONTEST_MOTION"));
+  store.baharu("BERSATU", "Uji"); betul(ER.senaraiTindakan(store.getState()).length === 3);
+});
+ujian("pangkat TIDAK naik tanpa Pemilihan Parti", () => {
+  store.baharu("UMNO", "Uji"); store.update(s => { s.partyInternal.internalStanding = 100; }); majuN(10); sama(store.getState().player.rankIdx, 0);
+});
+ujian("Pemilihan Parti: daftar dalam tetingkap, menang naik pangkat, kitaran 3 tahun", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState();
+  store.update(x => { x.meta.year = 2027; x.meta.monthIdx = 10; x.partyInternal.internalStanding = 90; });
+  betul(EL.tetingkapDibuka(s), "tetingkap Nov 2027"); sama(EL.status(s).jenis, "layak");
+  store.update(x => EL.daftar(x)); betul(s.election.daftar);
+  majuN(6, () => 0.01); sama(s.meta.monthIdx, 4); sama(s.player.rankIdx, 1, "menang"); sama(s.election.year, 2031); betul(!s.election.daftar);
+});
+ujian("kalah pemilihan: Kedudukan −15, pangkat kekal", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState();
+  store.update(x => { x.meta.year = 2028; x.meta.monthIdx = 3; x.partyInternal.internalStanding = 60; x.election.daftar = true; });
+  majuN(1, () => 0.999); sama(s.player.rankIdx, 0); sama(s.partyInternal.internalStanding, 45);
+});
+ujian("penggal dikira setiap pemilihan (bukan setiap klik) & had penggal PKR = 3", () => {
+  store.baharu("PKR", "Uji"); const s = store.getState();
+  store.update(x => { x.player.rankIdx = 5; x.player.termsServed = 1; x.partyInternal.internalStanding = 100; });
+  for (let i = 0; i < 20; i++) ER.executePartyAction("CADRE_ORGANIZING"); sama(s.player.termsServed, 1, "klik tidak menambah penggal");
+  store.update(x => { x.meta.year = 2028; x.meta.monthIdx = 3; }); majuN(1, () => 0.01); sama(s.player.termsServed, 2);
+  store.update(x => { x.meta.year = 2031; x.meta.monthIdx = 3; }); majuN(1, () => 0.01); sama(s.player.termsServed, 3);
+  sama(EL.status(s).jenis, "had_penggal"); store.update(x => { x.meta.year = 2034; x.meta.monthIdx = 3; }); majuN(1, () => 0.01); betul(s.player.adviser, "Penasihat Parti");
+});
+ujian("Usul Tiada Pertandingan: pertahan tanpa lawan", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState();
+  store.update(x => { x.player.rankIdx = 5; x.player.termsServed = 1; x.partyInternal.primaryCurrency = 30; x.partyInternal.internalStanding = 5; x.meta.year = 2028; x.meta.monthIdx = 2; });
+  betul(ER.executePartyAction("NO_CONTEST_MOTION").ok); betul(EL.status(s).tiadaLawan); majuN(2, () => 0.999); sama(s.player.termsServed, 2); sama(s.player.rankIdx, 5);
+});
+ujian("SPRM: risiko 8% pada 64; ditahan pada 90; susut 2 tanpa tindakan berisiko", () => {
+  sama(Math.round(risikoSiasatan(64) * 100), 8); sama(risikoSiasatan(50), 0);
+  store.baharu("UMNO", "Uji"); const s = store.getState();
+  store.update(x => { x.player.sprmHeat = 92; x.partyInternal.internalStanding = 50; x.player.reputation = 50; }); majuN(1);
+  sama(s.player.sprmHeat, 50); sama(s.partyInternal.internalStanding, 20); sama(s.player.reputation, 35);
+  majuN(1); sama(s.player.sprmHeat, 48, "susut 2");
+  ER.executePartyAction("DIRECT_CASH_PATRONAGE"); const h = s.player.sprmHeat; majuN(1, () => 0.99); sama(s.player.sprmHeat, h, "tiada susut bulan berisiko");
+});
+ujian("simpanan automatik & import/eksport", () => {
+  store.baharu("DAP", "Simpan"); const j = store.eksport(); betul(localStorage.getItem("nusa2_simpan").includes("Simpan"));
+  store.baharu("PAS", "Lain"); betul(store.importJSON(j)); sama(store.getState().player.partyId, "DAP"); betul(!store.importJSON("{bukan json"));
+});
+ujian("i18n: berita & templat", () => {
+  setLang("en"); sama(t("pil.daftar"), "Register to contest"); betul(t("berita.menang", { parti: "UMNO", jawatan: { bm: "Ketua Bahagian", en: "Division Chief" } }).includes("Division Chief"));
+  setLang("bm"); betul(t("berita.menang", { parti: "UMNO", jawatan: { bm: "Ketua Bahagian", en: "x" } }).includes("Ketua Bahagian"));
+});
+console.log(`${lulus} lulus, ${gagal} gagal, ${lulus + gagal} ujian.`); if (gagal) process.exitCode = 1;

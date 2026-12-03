@@ -1,0 +1,37 @@
+# Nusa Politik 2.0
+
+Simulasi politik Malaysia: bermula sebagai ahli cawangan dan naik melalui Pemilihan Parti. Asas permainan baharu (menggantikan Nusa Politik v1), dibina semula berperingkat dengan seni bina **enjin ikut parti**.
+
+## Menjalankan
+Modul ES memerlukan pelayan HTTP (bukan `file://`):
+```
+npx serve .        # atau: python3 -m http.server
+```
+GitHub Pages juga boleh digunakan terus.
+
+## Struktur
+| Fail | Isi |
+|---|---|
+| `index.html` | Cangkerang & CSS (mudah alih dahulu, tema gelap) |
+| `src/main.js` | Boot, tab bawah, pengendali klik |
+| `src/core/store.js` | Stor keadaan + simpanan automatik (`localStorage`), eksport / import |
+| `src/core/turn.js` | Bulan seterusnya: AP, elaun, mata wang diisi semula, Panas SPRM |
+| `src/core/election.js` | Pemilihan Parti setiap 3 tahun (Mei), pendaftaran, penggal & had penggal |
+| `src/engines/*.js` | 4 enjin deklaratif (Warlord, Kader, Syura, Penentu Serantau) + `engineRouter.js` |
+| `src/data/parties.js` | 9 parti: perlembagaan, tangga pangkat, larangan (dwibahasa, dengan sumber) |
+| `src/i18n/` | `i18n.js`, `bm.js`, `en.js` (BM lalai, EN) |
+| `src/ui/*.js` | HUD, Parti, Kronik, Profil, Tetapan |
+
+## Ujian
+```
+node tools/ujian.mjs           # unit
+node tools/ujian-pelayar.mjs   # pelayar (Playwright), 390px, BM/EN
+```
+
+## Pelan berperingkat
+1. **Teras** (siap: v2.1.0)
+2. Pemilihan parti sebenar ikut enjin (pesaing NPC, ayunan hari mengundi)
+3. Mesyuarat & kawasan (DUN / Parlimen)
+4. PRU
+5. Kerajaan (Dewan, kabinet, PM, Menteri Besar)
+6. Kerjaya (lompat parti, keluarga, Rumusan Kerjaya)

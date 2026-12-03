@@ -1,74 +1,46 @@
-// src/core/store.js
-const initialState = {
-  meta: {
-    version: "2.0.0",
-    turn: 1,
-    month: "January",
-    year: 2026,
-    phase: "GRASSROOTS"
-  },
+// src/core/store.js — stor keadaan reaktif + simpanan automatik (Fasa 1).
+import { PARTIES } from "../data/parties.js";
 
-  player: {
-    name: "Ahmad Razak",
-    partyId: "UMNO",
-    partyRank: "Ketua Cawangan",
-    termsServed: 0,
-    personalFunds: 60000,
-    reputation: 45,
-    sprmHeat: 5,
-    ministryPortfolio: null
-  },
+export const VERSI = "2.1.0";
+const KUNCI = "nusa2_simpan";
 
-  partyInternal: {
-    primaryCurrency: 25,
-    secondaryCurrency: 30,
-    internalStanding: 15,
-    factionAlignment: "Mainstream",
-    lockedActions: []
-  },
-
-  parliament: {
-    rulingCoalition: ["PH", "BN", "GPS", "GRS"],
-    oppositionCoalition: ["PN"],
-    pmApproval: 62,
-    majoritySeats: 147,
-    nextElectionTurns: 48
-  },
-
-  activeModal: null,
-  newsFeed: []
-};
-
-class GameStore {
-  constructor(startingState) {
-    this.state = structuredClone(startingState);
-    this.listeners = new Set();
-  }
-
-  getState() {
-    return this.state;
-  }
-
-  update(updaterFn) {
-    updaterFn(this.state);
-    this.notify();
-  }
-
-  subscribe(listenerFn) {
-    this.listeners.add(listenerFn);
-    return () => this.listeners.delete(listenerFn);
-  }
-
-  notify() {
-    for (const listener of this.listeners) {
-      listener(this.state);
-    }
-  }
-
-  loadState(savedObject) {
-    this.state = { ...structuredClone(initialState), ...savedObject };
-    this.notify();
-  }
+export function keadaanBaharu(partyId = "UMNO", name = "Ahmad Razak") {
+  return {
+    meta: { version: VERSI, turn: 1, monthIdx: 0, year: 2026, risikoBulanIni: false },
+    player: { name, partyId, rankIdx: 0, termsServed: 0, adviser: false, personalFunds: 60000, reputation: 45, sprmHeat: 5, ap: 6, apMax: 6 },
+    partyInternal: { primaryCurrency: 25, secondaryCurrency: 30, internalStanding: 15, noContest: null },
+    election: { year: 2028, month: 4, daftar: false },
+    parliament: { rulingCoalition: ["PH", "BN", "GPS", "GRS"], oppositionCoalition: ["PN"], pmApproval: 62, majoritySeats: 147, nextElectionTurns: 48 },
+    newsFeed: [{ k: "berita.mula", v: { parti: PARTIES[partyId].shortName }, turn: 1 }]
+  };
 }
 
-export const store = new GameStore(initialState);
+function sah(x) {
+  return x && x.meta && x.player && PARTIES[x.player.partyId] && x.partyInternal && x.election && Array.isArray(x.newsFeed);
+}
+
+class GameStore {
+  constructor() {
+    this.listeners = new Set();
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem(KUNCI) || "null"); } catch (_) { s = null; }
+    this.state = sah(s) ? s : keadaanBaharu();
+    this.simpan();
+  }
+  getState() { return this.state; }
+  update(fn) { fn(this.state); this.state.newsFeed = this.state.newsFeed.slice(0, 60); this.simpan(); this.notify(); }
+  subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
+  notify() { for (const l of this.listeners) l(this.state); }
+  simpan() { try { localStorage.setItem(KUNCI, JSON.stringify(this.state)); return true; } catch (_) { return false; } }
+  /** Eksport sebagai teks JSON (untuk fail muat turun). */
+  eksport() { return JSON.stringify(this.state, null, 1); }
+  /** Import daripada teks JSON; pulang true jika sah. */
+  importJSON(teks) {
+    let s; try { s = JSON.parse(teks); } catch (_) { return false; }
+    if (!sah(s)) return false;
+    this.state = s; this.simpan(); this.notify(); return true;
+  }
+  baharu(partyId, name) { this.state = keadaanBaharu(partyId, name); this.simpan(); this.notify(); }
+}
+
+export const store = new GameStore();

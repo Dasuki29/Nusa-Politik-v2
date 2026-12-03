@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nusa Politik 2.0 — Malaysian Political Simulation</title>
+  <title>Nusa Politik 2.0 — Simulasi politik Malaysia</title>
   <style>
     :root {
       --bg-dark: #0f172a;
@@ -23,82 +23,73 @@
     .container { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
     .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
     
-    /* Top HUD */
-    .hud-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-    .hud-stats { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.9rem; }
-    .stat-pill { background: #0f172a; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); }
-    .stat-pill strong { color: var(--accent); }
-
-    /* Party Switcher Bar (For testing all 9 Party Engines live) */
-    .party-switcher { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
-    select, button {
-      background: #0f172a; color: var(--text-main); border: 1px solid var(--border);
-      padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600;
-    }
-    button:hover:not(:disabled) { border-color: var(--accent); background: #1e293b; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: #0284c7; border-color: #0369a1; }
-    .btn-primary:hover:not(:disabled) { background: #0369a1; }
-
-    /* Dynamic Party Engine Layout */
-    .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
-    @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
-
     .constitution-box {
       background: rgba(56, 189, 248, 0.08); border-left: 4px solid var(--accent);
       padding: 12px; border-radius: 6px; margin: 12px 0; font-size: 0.9rem;
     }
-    .locked-badge {
-      display: inline-block; background: rgba(239, 68, 68, 0.15); color: #fca5a5;
-      border: 1px solid var(--danger); font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; margin: 4px 4px 0 0;
-    }
-
-    .action-grid { display: grid; gap: 10px; margin-top: 12px; }
-    .action-card {
-      background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px;
-      display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    }
-    .action-card.is-locked { border-color: rgba(239, 68, 68, 0.4); opacity: 0.7; }
-    .action-meta { font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; }
-
     .news-item { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+    
+    .stat-pill { background: #0f172a; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); }
+    .stat-pill strong { color: var(--accent); }
+    button { background: #0f172a; color: var(--text-main); border: 1px solid var(--border); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font: inherit; font-weight: 600; }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: #0284c7; border-color: #0369a1; }
+    .btn-primary:hover:not(:disabled) { background: #0369a1; }
     .news-item:last-child { border-bottom: none; }
+    /* Fasa 1: mudah alih dahulu */
+    body { padding: 12px 12px 90px; }
+    .container { max-width: 640px; }
+    .container > * { min-width: 0; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .row-gap { display: flex; flex-wrap: wrap; gap: 8px; }
+    .muted { color: var(--text-muted); } .small { font-size: .8rem; } .ok { color: var(--success); } .why { color: #fca5a5; }
+    .logo span { color: var(--accent); }
+    h2 { font-size: 1.05rem; margin-bottom: 8px; } h3 { font-size: .95rem; margin: 14px 0 6px; }
+    .lang { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+    .lang button { border: 0; border-radius: 0; padding: 4px 12px; font-size: .78rem; background: transparent; }
+    .lang button.on { background: var(--accent); color: #0f172a; }
+    .pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+    .pills .stat-pill { font-size: .8rem; padding: 6px 8px; text-align: center; }
+    .sprm { margin-top: 8px; font-size: .8rem; }
+    .meter { height: 8px; border-radius: 5px; background: #0f172a; overflow: hidden; margin-top: 4px; }
+    .meter i { display: block; height: 100%; }
+    .btn-block { width: 100%; margin-top: 10px; }
+    .banner { border-radius: 8px; padding: 10px; font-size: .85rem; margin-top: 10px; }
+    .b-acc { background: rgba(56,189,248,.1); border: 1px solid var(--accent); }
+    .b-warn { background: rgba(245,158,11,.12); border: 1px solid var(--warning); }
+    .b-danger { background: rgba(239,68,68,.15); border: 1px solid var(--danger); }
+    .tangga { display: grid; gap: 4px; margin-top: 10px; }
+    .tangga div { display: flex; justify-content: space-between; gap: 8px; font-size: .82rem; padding: 6px 8px; border-radius: 6px; background: #0f172a; border: 1px solid var(--border); }
+    .tangga div span:last-child { white-space: nowrap; color: var(--text-muted); }
+    .tangga .ini { background: rgba(220,38,38,.15); } .tangga .ini span:last-child { color: var(--text-main); }
+    .tangga .lyk { border-color: var(--success); } .tangga .lyk span:last-child { color: var(--success); }
+    .mw { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: .8rem; }
+    .act { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-top: 8px; }
+    .act small { display: block; color: var(--text-muted); font-size: .78rem; margin-top: 2px; }
+    .act small.e { color: var(--accent); } .act small.why { color: #fca5a5; }
+    .kv { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: .88rem; }
+    .kv b { text-align: right; }
+    input, select { width: 100%; background: #0f172a; color: var(--text-main); border: 1px solid var(--border); padding: 8px 10px; border-radius: 6px; margin: 4px 0 8px; font: inherit; }
+    .btn-file { display: inline-block; background: #0f172a; border: 1px solid var(--border); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .btn-danger { border-color: var(--danger); color: #fca5a5; }
+    #tabs { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg-card); border-top: 1px solid var(--border); padding: 6px max(6px, calc((100vw - 640px) / 2)) calc(6px + env(safe-area-inset-bottom)); z-index: 10; }
+    #tabs button { border: 0; background: transparent; font-size: .72rem; color: var(--text-muted); padding: 4px; }
+    #tabs button.on { color: var(--accent); }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- TOP HUD -->
-    <header class="card">
-      <div class="hud-bar">
-        <div>
-          <h1 style="font-size: 1.25rem;">NUSA POLITIK <span style="color: var(--accent);">2.0</span></h1>
-          <small id="hud-date" style="color: var(--text-muted);">January 2026 • Turn 1</small>
-        </div>
-        <div class="hud-stats" id="hud-stats"></div>
-        <button id="btn-next-turn" class="btn-primary">Advance Month &rarr;</button>
-      </div>
-
-      <!-- Party Selector to test different Party Engines -->
-      <div class="party-switcher">
-        <label for="party-select" style="font-size: 0.85rem; color: var(--text-muted);">Active Party Engine:</label>
-        <select id="party-select"></select>
-        <span id="engine-badge" class="stat-pill" style="font-size: 0.8rem;"></span>
-      </div>
-    </header>
-
-    <!-- MAIN WORKSPACE -->
-    <main class="grid-2">
-      <!-- Left: Dynamic Party Constitution & Engine Actions -->
-      <section class="card" id="party-tab-container"></section>
-
-      <!-- Right: Live Political Ticker & Constitutional Logs -->
-      <aside class="card">
-        <h2 style="font-size: 1.05rem; margin-bottom: 8px;">Political & Party Chronicle</h2>
-        <div id="news-feed"></div>
-      </aside>
+    <header class="card" id="hud"></header>
+    <div id="amaran" class="banner" role="alert" hidden></div>
+    <main>
+      <div id="panel-parti"></div>
+      <div id="panel-kronik" hidden></div>
+      <div id="panel-profil" hidden></div>
+      <div id="panel-tetapan" hidden></div>
     </main>
   </div>
-
+  <nav id="tabs" aria-label="Tab"></nav>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

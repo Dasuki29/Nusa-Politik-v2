@@ -1,4 +1,4 @@
-// src/engines/engineRouter.js
+// src/engines/engineRouter.js — pilih enjin ikut parti & laksana tindakan deklaratif.
 import { PARTIES } from "../data/parties.js";
 import { store } from "../core/store.js";
 import * as warlordEngine from "./warlordEngine.js";
@@ -13,26 +13,50 @@ const ENGINE_MAP = {
   REGIONAL_KINGMAKER: kingmakerEngine
 };
 
-export function getActiveEngine() {
-  const { partyId } = store.getState().player;
-  const partyConfig = PARTIES[partyId];
-  return ENGINE_MAP[partyConfig.baseEngine];
+export function engineFor(partyId) { return ENGINE_MAP[PARTIES[partyId].baseEngine]; }
+export function getActiveEngine() { return engineFor(store.getState().player.partyId); }
+
+/** Kos sebenar (selepas diskaun parti, contoh Unit Amal PAS). */
+export function kosSebenar(act, partyConfig) {
+  const c = { ...act.cost };
+  if (c.discount && c.myr) c.myr = Math.round(c.myr * (partyConfig.modifiers[c.discount] || 1));
+  delete c.discount;
+  return c;
 }
 
-export function executePartyAction(actionId, payload = {}) {
+/** Senarai tindakan yang dipaparkan: tindakan dilarang perlembagaan tidak dipaparkan sebagai kad. */
+export function senaraiTindakan(state) {
+  const cfg = PARTIES[state.player.partyId], top = cfg.ranks.length - 1;
+  return getActiveEngine().ACTIONS.filter(a => !cfg.lockedActions.includes(a.id)).map(a => {
+    const kos = kosSebenar(a, cfg), p = state.player, pi = state.partyInternal;
+    let sebab = null;
+    if (a.cond === "nearTop" && p.rankIdx < top - 1) sebab = "sebab.nearTop";
+    else if ((kos.ap || 0) > p.ap) sebab = "sebab.ap";
+    else if ((kos.myr || 0) > p.personalFunds) sebab = "sebab.myr";
+    else if ((kos.primary || 0) > pi.primaryCurrency) sebab = "sebab.primary";
+    else if ((kos.secondary || 0) > pi.secondaryCurrency) sebab = "sebab.secondary";
+    else if (a.flag === "noContest" && state.partyInternal.noContest === state.election.year) sebab = "sebab.sudah";
+    return { ...a, kos, sebab };
+  });
+}
+
+export function executePartyAction(actionId) {
   const state = store.getState();
-  const partyConfig = PARTIES[state.player.partyId];
+  const cfg = PARTIES[state.player.partyId];
+  if (cfg.lockedActions.includes(actionId)) return { ok: false, reason: "CONSTITUTIONAL_LOCK" };
+  const act = senaraiTindakan(state).find(a => a.id === actionId);
+  if (!act || act.sebab) return { ok: false, reason: act ? act.sebab : "UNKNOWN" };
 
-  if (partyConfig.lockedActions.includes(actionId)) {
-    store.update(s => {
-      s.newsFeed.unshift({
-        type: "CONSTITUTIONAL_BLOCK",
-        text: `Action "${actionId}" is forbidden under ${partyConfig.shortName}'s constitution.`
-      });
-    });
-    return { ok: false, reason: "CONSTITUTIONAL_LOCK" };
-  }
-
-  const engine = getActiveEngine();
-  return engine.performAction(actionId, payload, partyConfig);
+  store.update(s => {
+    const p = s.player, pi = s.partyInternal, k = act.kos, e = act.effect;
+    p.ap -= k.ap || 0; p.personalFunds -= k.myr || 0;
+    pi.primaryCurrency -= k.primary || 0; pi.secondaryCurrency -= k.secondary || 0;
+    pi.primaryCurrency += e.primary || 0; pi.secondaryCurrency += e.secondary || 0;
+    pi.internalStanding = Math.min(100, Math.max(0, pi.internalStanding + (e.standing || 0)));
+    p.reputation = Math.min(100, Math.max(0, p.reputation + (e.rep || 0)));
+    if (e.sprm) { p.sprmHeat = Math.min(100, p.sprmHeat + e.sprm); s.meta.risikoBulanIni = true; }
+    if (act.flag === "noContest") pi.noContest = s.election.year;
+    s.newsFeed.unshift({ k: `berita.${act.id}`, v: { parti: cfg.shortName, mw1: cfg.primaryCurrencyLabel, mw2: cfg.secondaryCurrencyLabel }, turn: s.meta.turn });
+  });
+  return { ok: true };
 }
