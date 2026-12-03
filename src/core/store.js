@@ -1,8 +1,10 @@
 // src/core/store.js — stor keadaan reaktif + simpanan automatik (Fasa 1).
 import { PARTIES } from "../data/parties.js";
 import { pimpinanBaharu } from "./contest.js";
+import { kawasanBaharu } from "./kawasan.js";
+import { keadaanBaharu as msBaharu } from "./mesyuarat.js";
 
-export const VERSI = "2.2.0";
+export const VERSI = "2.3.0";
 const KUNCI = "nusa2_simpan";
 
 export function keadaanBaharu(partyId = "UMNO", name = "Ahmad Razak") {
@@ -13,14 +15,17 @@ export function keadaanBaharu(partyId = "UMNO", name = "Ahmad Razak") {
     election: { year: 2028, month: 4, daftar: false },
     parliament: { rulingCoalition: ["PH", "BN", "GPS", "GRS"], oppositionCoalition: ["PN"], pmApproval: 62, majoritySeats: 147, nextElectionTurns: 48 },
     pimpinan: pimpinanBaharu(partyId, name), keputusan: null,
+    kawasan: kawasanBaharu(partyId, name), mesyuarat: msBaharu(),
     newsFeed: [{ k: "berita.mula", v: { parti: PARTIES[partyId].shortName }, turn: 1 }]
   };
 }
 
-/** Migrasi simpanan lama (2.1.x): isi medan Fasa 2. */
+/** Migrasi simpanan lama (2.1.x / 2.2.x): isi medan Fasa 2–3. */
 function migrasi(x) {
   if (!x.pimpinan) x.pimpinan = pimpinanBaharu(x.player.partyId, x.player.name);
   if (!("keputusan" in x)) x.keputusan = null;
+  if (!x.kawasan) x.kawasan = kawasanBaharu(x.player.partyId, x.player.name);
+  if (!x.mesyuarat) x.mesyuarat = msBaharu();
   x.meta.version = VERSI;
   return x;
 }

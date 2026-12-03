@@ -73,7 +73,7 @@
     input, select { width: 100%; background: #0f172a; color: var(--text-main); border: 1px solid var(--border); padding: 8px 10px; border-radius: 6px; margin: 4px 0 8px; font: inherit; }
     .btn-file { display: inline-block; background: #0f172a; border: 1px solid var(--border); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
     .btn-danger { border-color: var(--danger); color: #fca5a5; }
-    #tabs { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg-card); border-top: 1px solid var(--border); padding: 6px max(6px, calc((100vw - 640px) / 2)) calc(6px + env(safe-area-inset-bottom)); z-index: 10; }
+    #tabs { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--bg-card); border-top: 1px solid var(--border); padding: 6px max(6px, calc((100vw - 640px) / 2)) calc(6px + env(safe-area-inset-bottom)); z-index: 10; }
     #tabs button { border: 0; background: transparent; font-size: .72rem; color: var(--text-muted); padding: 4px; }
     #tabs button.on { color: var(--accent); }
     /* Fasa 2: pertandingan */
@@ -89,6 +89,14 @@
     .kep .w { color: var(--success); } .kep .me { color: var(--accent); }
     .slate { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
     .ket { font-size: .75rem; color: var(--text-muted); margin-top: 4px; }
+    /* Fasa 3: mesyuarat & kawasan */
+    .usul { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-top: 8px; font-size: .82rem; }
+    .usul .row b { font-size: .85rem; }
+    .tag { font-size: .7rem; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-muted); white-space: nowrap; }
+    .bar2 { display: flex; gap: 6px; margin-top: 6px; } .bar2 button { flex: 1; font-size: .75rem; padding: 6px 4px; }
+    .pilihan { color: var(--accent); font-size: .78rem; margin-top: 6px; }
+    .demo { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin: 6px 0; }
+    .no { color: #fca5a5; }
   </style>
 </head>
 <body>
@@ -97,6 +105,7 @@
     <div id="amaran" class="banner" role="alert" hidden></div>
     <main>
       <div id="panel-parti"></div>
+      <div id="panel-kawasan" hidden></div>
       <div id="panel-kronik" hidden></div>
       <div id="panel-profil" hidden></div>
       <div id="panel-tetapan" hidden></div>

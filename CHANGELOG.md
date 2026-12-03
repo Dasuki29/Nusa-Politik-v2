@@ -1,5 +1,23 @@
 # Catatan Perubahan
 
+## v2.3.0 — Fasa 3: Mesyuarat & Kawasan (mockup dipersetujui 3 Dis 2026)
+
+- **Mesyuarat Tahunan** dalam tab Parti: Cawangan (Feb), Bahagian (Jun), Pusat (Nov); nama ikut parti (Perhimpunan Agung UMNO, Kongres Nasional KEADILAN, Kongres Kebangsaan DAP, Muktamar PAS, Konvensyen Nasional AMANAH, Perhimpunan Perwakilan PBB / GRS / Warisan …).
+  - 3 usul (Lokaliti / Politik / Dasar) daripada 22 usul dwibahasa; tiada ulangan dalam 2 tahun.
+  - Peranan muktamad: Bawa usul (2 AP, satu sahaja), Bahas sokong / bantah (1 AP), Undi sokong / bantah / berkecuali (percuma). Kesan dikira apabila mesyuarat ditutup pada akhir bulan; tiada pilihan = berkecuali.
+  - Sokongan dewan dijangka, blok penentang (Kuat / Sederhana / Lemah) dan peluang lulus; ganjaran Pembawa lebih besar bagi usul sukar.
+  - Hadir: Cawangan semua; Bahagian pangkat 2 ke atas; Pusat majlis pusat ke atas atau Kedudukan ≥ 60.
+  - Ikut enjin: Warlord (blok pimpinan +8; membantah usul pimpinan: Reputasi +2, Kedudukan −4), Kader (usul slate anda +10%; usul Dasar lulus: mata wang utama +4), Syura (usul bercanggah boleh disekat Majlis Syura 60%; membawanya: Restu −6), Penentu Serantau (usul MA63: mata wang utama +5; usul memecahkan komponen: Kedudukan −3).
+  - Keputusan mesyuarat lalu boleh dibuka dalam kad.
+- **Tab Kawasan 📍** (tab bawah menjadi 5): kerusi Parlimen + DUN rekaan ikut wilayah (Semenanjung / Sarawak / Sabah), jenis (Bandar / Separa Bandar / Luar Bandar), pengundi dan demografi.
+  - Sokongan Kawasan & Jentera (0–100): susut 1 sebulan jika tiada aktiviti atau isu diselesaikan.
+  - Isu Tempatan: satu setiap 2 bulan (maks 3); selesai dengan dana (+4, Reputasi +1, 1 AP), bawa ke mesyuarat sebagai usul Lokaliti (lulus +5), atau abai (−3); luput 3 bulan (−3).
+  - Aktiviti Kawasan sekali sebulan (2 AP): Gotong-royong, Program kesihatan, Kelas tuisyen, Dialog rakyat.
+  - Kelayakan calon PRU: DUN = pangkat 2 + Sokongan 50; Parlimen = pangkat 3 + Sokongan 60 (pencalonan dalam Fasa 4).
+- ⚠️ Bulan mesyuarat, syarat hadir, kos, nilai sokongan dan syarat kelayakan ialah nilai permainan. Nama kerusi rekaan.
+- Simpanan 2.1 / 2.2 dimigrasi automatik.
+- Ujian: `tools/ujian.mjs` (30), `tools/ujian-pelayar.mjs` (+ mesyuarat, kawasan, BM/EN, 390px).
+
 ## v2.2.0 — Fasa 2: Pemilihan Parti Sebenar (mockup dipersetujui 3 Dis 2026)
 
 - **Pertandingan sebenar** menggantikan formula peluang Fasa 1: pesaing NPC berbenih (stabil sepanjang kitaran) termasuk penyandang (+6); kekuatan = Kedudukan + Reputasi + sokongan enjin + kempen; undi dengan **ayunan hari mengundi ±6**.

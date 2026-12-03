@@ -1,4 +1,4 @@
-// tools/ujian-pelayar.mjs — ujian pelayar Fasa 1–2 (node tools/ujian-pelayar.mjs; SHOT=/tmp/x.png untuk tangkap skrin).
+// tools/ujian-pelayar.mjs — ujian pelayar Fasa 1–3 (node tools/ujian-pelayar.mjs; SHOT=/tmp/x.png untuk tangkap skrin).
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { createRequire } from "node:module";
 const require = createRequire(import.meta.url); const { chromium } = require("playwright");
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -17,7 +17,7 @@ await pg.reload(); await pg.waitForSelector("#hud .logo"); semak(/Bulan 4/.test(
 await pg.click('#hud [data-act="lang"][data-v="en"]'); const en = await pg.innerText("body");
 semak(/Next Month/.test(en) && /Party Election/.test(en), "EN");
 const bm = en.match(/\b(Bulan|Pemilihan|Kedudukan|Laksana|Dilarang|perlu|bertanding|Semasa|tidak mencukupi|Biayai|Agih)\b/g); semak(!bm, "BM bocor dalam EN: " + JSON.stringify(bm));
-for (const tab of ["kronik", "profil", "tetapan"]) { await pg.click(`#tabs [data-v="${tab}"]`); const tx = await pg.innerText(`#panel-${tab}`); const b2 = tx.match(/\b(Bulan|Menyertai|Nama|Jawatan|Simpanan|Mula Baharu|Memasuki)\b/g); semak(!b2, `BM bocor (${tab}): ` + JSON.stringify(b2)); semak(await pg.evaluate(() => document.documentElement.scrollWidth <= 390), "lebar " + tab); }
+for (const tab of ["kawasan", "kronik", "profil", "tetapan"]) { await pg.click(`#tabs [data-v="${tab}"]`); const tx = await pg.innerText(`#panel-${tab}`); const b2 = tx.match(/\b(Bulan|Menyertai|Nama|Jawatan|Simpanan|Mula Baharu|Memasuki|Sokongan|Jentera|Isu|Kawasan|Laksana|pengundi|Luar Bandar|layak|perlu)\b/g); semak(!b2, `BM bocor (${tab}): ` + JSON.stringify(b2)); semak(await pg.evaluate(() => document.documentElement.scrollWidth <= 390), "lebar " + tab); }
 await pg.click('#tabs [data-v="tetapan"]'); await pg.selectOption("#baharu-parti", "PAS"); await pg.click('[data-act="baharu"]'); await pg.click('[data-act="baharu"]');
 semak(/PAS/.test(await pg.innerText("#panel-parti")), "permainan baharu PAS");
 await pg.click('#hud [data-act="lang"][data-v="bm"]');
@@ -45,6 +45,30 @@ for (const [pid, kempen, slate] of [["UMNO", "JELAJAH_PERWAKILAN"], ["PKR", "GER
   if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT.replace(".png", `-${pid}-kep.png`), fullPage: true });
   await pg.click('#hud [data-act="lang"][data-v="bm"]');
 }
+// ---------- Fasa 3: Mesyuarat & Kawasan ----------
+await pg.click('#tabs [data-v="tetapan"]'); await pg.selectOption("#baharu-parti", "UMNO"); await pg.click('[data-act="baharu"]'); await pg.click('[data-act="baharu"]');
+await pg.click('[data-act="next"]'); await pg.waitForSelector("#panel-parti .usul");
+semak(await pg.locator("#panel-parti .usul").count() === 3, "mesyuarat cawangan: 3 usul");
+await pg.click('[data-act="ms"][data-i="0"][data-r="pembawa"]'); semak(/4\/6/.test(await pg.innerText("#hud")), "bawa usul tolak 2 AP");
+semak(await pg.locator('[data-act="ms"][data-i="1"][data-r="pembawa"]').isDisabled(), "satu usul dibawa");
+await pg.click('[data-act="msDraf"][data-i="1"][data-v="pembahas"]'); await pg.click('[data-act="ms"][data-i="1"][data-d="bantah"]');
+await pg.click('[data-act="msDraf"][data-i="2"][data-v="undi"]'); await pg.click('[data-act="ms"][data-i="2"][data-d="kecuali"]');
+semak(await pg.locator("#panel-parti .pilihan").count() === 3, "3 pilihan direkod");
+semak(await pg.evaluate(() => document.documentElement.scrollWidth <= 390), "lebar mesyuarat");
+if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT.replace(".png", "-mesyuarat.png"), fullPage: true });
+await pg.click('#hud [data-act="lang"][data-v="en"]'); const tm = await pg.innerText("#panel-parti");
+const b5 = tm.match(/\b(Mesyuarat|Usul|usul|Sokongan|dijangka|penentang|Anda|peluang|Pilihan|berkecuali|Bawa|Bahas|Undi)\b/g); semak(!b5, "BM bocor (mesyuarat): " + JSON.stringify(b5));
+await pg.click('#hud [data-act="lang"][data-v="bm"]');
+await pg.click('[data-act="next"]'); semak(/Keputusan Mesyuarat Cawangan/.test(await pg.innerText("#panel-parti")), "keputusan mesyuarat");
+await pg.click('#tabs [data-v="kawasan"]'); const kw = await pg.innerText("#panel-kawasan");
+semak(/Kawasan Anda/.test(kw) && /Sokongan Kawasan/.test(kw), "tab Kawasan"); semak(await pg.locator('#panel-kawasan [data-act="isu"]').count() >= 3, "isu tempatan");
+await pg.click('#panel-kawasan [data-act="aktiviti"][data-id="gotong"]'); semak(await pg.locator('#panel-kawasan [data-act="aktiviti"][data-id="dialog"]').isDisabled(), "aktiviti sekali sebulan");
+await pg.click('#panel-kawasan [data-act="isu"][data-v="bawa"]'); semak(/Dibawa ke mesyuarat/.test(await pg.innerText("#panel-kawasan")), "isu dibawa");
+semak(await pg.evaluate(() => document.documentElement.scrollWidth <= 390), "lebar kawasan");
+if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT.replace(".png", "-kawasan.png"), fullPage: true });
+await pg.click('#hud [data-act="lang"][data-v="en"]'); const tk2 = await pg.innerText("#panel-kawasan");
+const b6 = tk2.match(/\b(Kawasan|Sokongan|Jentera|Isu|pengundi|Bandar|Luar|layak|perlu|Dibawa|Selesai|Abai|bulan|Melayu|Cina)\b/g); semak(!b6, "BM bocor (kawasan): " + JSON.stringify(b6));
+await pg.click('#hud [data-act="lang"][data-v="bm"]');
 if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT, fullPage: true });
 semak(!err.length, "Ralat JavaScript: " + err.length + " " + JSON.stringify(err));
 await br.close(); srv.close();

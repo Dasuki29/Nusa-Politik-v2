@@ -18,11 +18,14 @@ GitHub Pages juga boleh digunakan terus.
 | `src/core/turn.js` | Bulan seterusnya: AP, elaun, mata wang diisi semula, Panas SPRM |
 | `src/core/election.js` | Pemilihan Parti setiap 3 tahun (Mei), pendaftaran, penggal & had penggal, keputusan & barisan pimpinan |
 | `src/core/contest.js` | Pertandingan: pesaing NPC, kerusi berbilang, ayunan, anggaran peluang + julat, slate / tapisan / konsensus |
+| `src/core/mesyuarat.js` | Mesyuarat Tahunan: usul, peranan, sokongan dewan, kesan ikut enjin |
+| `src/core/kawasan.js` | Kerusi rumah, Sokongan Kawasan, Jentera, Isu Tempatan, Aktiviti, kelayakan PRU |
 | `src/core/npc.js` | RNG berbenih & nama watak rekaan ikut komuniti |
 | `src/engines/*.js` | 4 enjin deklaratif (Warlord, Kader, Syura, Penentu Serantau): gerak parti + Kempen Pemilihan; `engineRouter.js` |
+| `src/data/mesyuarat.js`, `src/data/kawasan.js` | Nama mesyuarat & usul; kerusi rekaan, isu & aktiviti (dwibahasa) |
 | `src/data/parties.js` | 9 parti: perlembagaan, tangga pangkat, larangan (dwibahasa, dengan sumber) |
 | `src/i18n/` | `i18n.js`, `bm.js`, `en.js` (BM lalai, EN) |
-| `src/ui/*.js` | HUD, Parti, Kronik, Profil, Tetapan |
+| `src/ui/*.js` | HUD, Parti (+ Mesyuarat), Kawasan, Kronik, Profil, Tetapan |
 
 ## Ujian
 ```
@@ -33,7 +36,7 @@ node tools/ujian-pelayar.mjs   # pelayar (Playwright), 390px, BM/EN
 ## Pelan berperingkat
 1. **Teras** (siap: v2.1.0)
 2. **Pemilihan parti sebenar** ikut enjin (siap: v2.2.0)
-3. Mesyuarat & kawasan (DUN / Parlimen)
+3. **Mesyuarat & kawasan** (siap: v2.3.0)
 4. PRU
 5. Kerajaan (Dewan, kabinet, PM, Menteri Besar)
 6. Kerjaya (lompat parti, keluarga, Rumusan Kerjaya)

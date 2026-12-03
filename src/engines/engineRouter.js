@@ -102,6 +102,6 @@ export function executeKempen(id) {
 export function pilihSlate(v) {
   const s0 = store.getState();
   if (!s0.election.slate || s0.election.slate.pilih || !["A", "B"].includes(v) || !EL.bolehKempen(s0)) return false;
-  store.update(s => { s.election.slate.pilih = v; s.newsFeed.unshift({ k: "berita.slate", v: { slate: v }, turn: s.meta.turn }); });
+  store.update(s => { s.election.slate.pilih = v; s.partyInternal.slateTetap = v; s.newsFeed.unshift({ k: "berita.slate", v: { slate: v }, turn: s.meta.turn }); });
   return true;
 }

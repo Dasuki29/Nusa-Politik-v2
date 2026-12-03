@@ -133,4 +133,60 @@ ujian("Keputusan & Barisan Pimpinan: pemenang Presiden menjadi pimpinan; migrasi
   majuN(1, () => 0.5); sama(s.player.rankIdx, 5); sama(s.pimpinan.presiden, "Juara"); betul(s.keputusan.calon.length >= 2);
   const lama = JSON.parse(store.eksport()); delete lama.pimpinan; delete lama.keputusan; betul(store.importJSON(JSON.stringify(lama))); betul(store.getState().pimpinan.presiden && store.getState().keputusan === null);
 });
+
+// ---------- Fasa 3: Mesyuarat & Kawasan ----------
+const MS = await import("../src/core/mesyuarat.js");
+const KW = await import("../src/core/kawasan.js");
+const keBulan = (x, y, m) => { x.meta.year = y; x.meta.monthIdx = m; };
+ujian("Kawasan: kerusi rekaan berbenih, demografi 100%, wilayah ikut parti", () => {
+  const a = KW.kawasanBaharu("GPS", "A"), b = KW.kawasanBaharu("GPS", "A"); sama(JSON.stringify(a), JSON.stringify(b)); sama(a.wilayah, "sarawak");
+  for (const id of Object.keys(PARTIES)) { const k = KW.kawasanBaharu(id, "Z"); sama(Object.values(k.demografi).reduce((x, y) => x + y, 0), 100, id); betul(k.pengundi > 30000); }
+  sama(KW.kawasanBaharu("WARISAN", "Q").wilayah, "sabah");
+});
+ujian("Isu Tempatan: muncul setiap 2 bulan (maks 3), luput −3, selesai +4 & tolak dana/AP", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState(); majuN(1); sama(s.kawasan.isu.length, 1, "bulan 2");
+  majuN(6); sama(s.kawasan.isu.length <= 3, true);
+  store.baharu("UMNO", "Uji"); const s2 = store.getState(); majuN(1); const kod = s2.kawasan.isu[0].kod, sok = s2.kawasan.sokongan, rm = s2.player.personalFunds;
+  store.update(x => KW.selesai(x, kod)); sama(s2.kawasan.sokongan, sok + 4); sama(s2.player.personalFunds, rm - KW.cariIsu(kod).kos); sama(s2.player.ap, 5);
+  store.baharu("UMNO", "Uji"); const s3 = store.getState(); majuN(1); const sok3 = s3.kawasan.sokongan; majuN(3);
+  betul(s3.newsFeed.some(b => b.k === "berita.isu_luput"), "luput"); betul(s3.kawasan.sokongan <= sok3 - 3 - 3, "luput −3 & susut");
+});
+ujian("Aktiviti Kawasan: sekali sebulan, 2 AP; kegiatan menghalang susut", () => {
+  store.baharu("PKR", "Uji"); const s = store.getState(), j = s.kawasan.jentera;
+  betul(ER && KW.aktiviti(s, "gotong")); sama(s.player.ap, 4); sama(s.kawasan.jentera, j + 4); sama(KW.bolehAktiviti(s, "dialog"), "sebab.sebulan");
+  const sok = s.kawasan.sokongan; store.update(x => { x.player.sprmHeat = 0; bulanSeterusnya(x, () => 0.99); }); sama(s.kawasan.sokongan, sok, "tiada susut bulan aktif"); sama(KW.bolehAktiviti(s, "dialog"), null);
+});
+ujian("Mesyuarat: dibuka ikut jadual & syarat hadir; satu usul dibawa; pilihan tolak AP", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState(); majuN(1); sama(s.meta.monthIdx, 1); betul(s.mesyuarat.aktif, "cawangan Feb"); sama(s.mesyuarat.aktif.usul.length, 3);
+  betul(MS.pilih(s, 0, "pembawa")); sama(s.player.ap, 4); sama(MS.sebabPilih(s, 1, "pembawa"), "sebab.satuBawa"); betul(MS.pilih(s, 1, "pembahas", "bantah")); betul(!MS.pilih(s, 1, "undi"), "muktamad"); sama(s.player.ap, 3);
+  majuN(1); sama(s.mesyuarat.aktif, null); sama(s.mesyuarat.lalu.hasil.length, 3); betul(s.mesyuarat.lalu.hasil[0].peranan === "pembawa");
+  store.update(x => keBulan(x, 2026, 4)); majuN(1); sama(s.mesyuarat.aktif, null, "bahagian: pangkat 0 tidak hadir"); betul(s.newsFeed[0].k === "berita.ms_tidak_hadir" || s.newsFeed.some(b => b.k === "berita.ms_tidak_hadir"));
+});
+ujian("Mesyuarat: usul pembawa lulus menaikkan Kedudukan; usul tidak berulang dalam 2 tahun", () => {
+  store.baharu("DAP", "Uji"); const s = store.getState(); store.update(x => { x.partyInternal.internalStanding = 80; x.player.reputation = 80; }); majuN(1);
+  const ids = s.mesyuarat.aktif.usul.map(u => u.id), k0 = s.partyInternal.internalStanding; MS.pilih(s, 0, "pembawa");
+  majuN(1, () => 0.5); betul(s.mesyuarat.lalu.hasil[0].lulus, "lulus"); betul(s.partyInternal.internalStanding > k0);
+  store.update(x => keBulan(x, 2027, 0)); majuN(1); betul(s.mesyuarat.aktif.usul.every(u => !ids.includes(u.id)), "tiada ulangan");
+});
+ujian("Isu dibawa menjadi usul Lokaliti; lulus = Sokongan Kawasan +5 & isu diselesaikan", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState(); store.update(x => { x.partyInternal.internalStanding = 90; keBulan(x, 2026, 11); x.meta.turn = 23; });
+  majuN(1); betul(s.kawasan.isu.length >= 1); const kod = s.kawasan.isu[0].kod; store.update(x => KW.bawa(x, kod));
+  majuN(1); const u = s.mesyuarat.aktif.usul[0]; sama(u.isu, kod); betul(MS.pilih(s, 0, "pembawa")); const sok = s.kawasan.sokongan;
+  majuN(1, () => 0.5); betul(s.mesyuarat.lalu.hasil[0].lulus); betul(!s.kawasan.isu.some(i => i.kod === kod)); betul(s.kawasan.sokongan >= sok + 5 - 1, "+5 (susut dihalang)");
+});
+ujian("Enjin: Syura sekat usul bercanggah; Warlord bantah pimpinan; Serantau MA63", () => {
+  store.baharu("PAS", "Uji"); const s = store.getState(); store.update(x => { x.partyInternal.internalStanding = 100; x.player.reputation = 100; x.partyInternal.secondaryCurrency = 40; }); majuN(1);
+  const i = s.mesyuarat.aktif.usul.findIndex(u => MS.defUsul(u).tag === "bercanggah"); betul(i >= 0, "usul khas Syura ada"); MS.pilih(s, i, "pembawa");
+  majuN(1, () => 0.3); const h = s.mesyuarat.lalu.hasil[i]; betul(h.disekat && !h.lulus, "disekat"); sama(s.partyInternal.secondaryCurrency, 40 - 6 + 3 + 3, "Restu −6 (+isi semula)");
+  store.baharu("UMNO", "Uji"); const w = store.getState(); store.update(x => { x.player.rankIdx = 1; x.partyInternal.internalStanding = 50; keBulan(x, 2026, 4); }); majuN(1);
+  w.mesyuarat.aktif.usul[0] = { id: "b_kerusi", asas: 64, pilihan: null }; const j = 0; const r0 = w.player.reputation, k0 = w.partyInternal.internalStanding; MS.pilih(w, j, "pembahas", "bantah");
+  majuN(1, () => 0.5); sama(w.player.reputation - r0 >= 2, true); betul(w.partyInternal.internalStanding <= k0 - 4 + 3 + 6, "Kedudukan −4");
+  sama(w.mesyuarat.lalu.hasil[j].dk, -4);
+  store.baharu("GPS", "Uji"); const g = store.getState(); majuN(1); const m = g.mesyuarat.aktif.usul.findIndex(u => MS.defUsul(u).tag === "ma63"); betul(m >= 0, "usul MA63 ada");
+});
+ujian("Kelayakan PRU & migrasi simpanan 2.2", () => {
+  store.baharu("UMNO", "Uji"); const s = store.getState(); let k = KW.kelayakan(s); betul(!k.dun.layak && !k.parlimen.layak);
+  store.update(x => { x.player.rankIdx = 1; x.kawasan.sokongan = 55; }); k = KW.kelayakan(s); betul(k.dun.layak && !k.parlimen.layak);
+  const lama = JSON.parse(store.eksport()); delete lama.kawasan; delete lama.mesyuarat; betul(store.importJSON(JSON.stringify(lama))); betul(store.getState().kawasan.parlimen && store.getState().mesyuarat.sejarah);
+});
 console.log(`${lulus} lulus, ${gagal} gagal, ${lulus + gagal} ujian.`); if (gagal) process.exitCode = 1;

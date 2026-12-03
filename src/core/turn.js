@@ -3,6 +3,8 @@ import { PARTIES } from "../data/parties.js";
 import { engineFor } from "../engines/engineRouter.js";
 import * as EL from "./election.js";
 import * as CT from "./contest.js";
+import * as MS from "./mesyuarat.js";
+import * as KW from "./kawasan.js";
 
 export const CONFIG = {
   ELAUN: 12000,
@@ -28,6 +30,7 @@ export function bulanSeterusnya(s, rng = Math.random) {
     p.sprmHeat = had(p.sprmHeat - S.SUSUT, 0, 100);
   }
   s.meta.risikoBulanIni = false;
+  MS.tutup(s, rng);   // mesyuarat bulan yang baru tamat
   // masa
   s.meta.turn += 1; s.meta.monthIdx += 1;
   if (s.meta.monthIdx > 11) { s.meta.monthIdx = 0; s.meta.year += 1; }
@@ -35,6 +38,8 @@ export function bulanSeterusnya(s, rng = Math.random) {
   p.ap = p.apMax; p.personalFunds += CONFIG.ELAUN;
   const R = engineFor(p.partyId).REFILL; pi.primaryCurrency += R.primary; pi.secondaryCurrency += R.secondary;
   berita("berita.bulan", { elaun: CONFIG.ELAUN, mi: s.meta.monthIdx, y: s.meta.year });
+  KW.bulan(s, rng);
   if (EL.bolehKempen(s) && s.player.rankIdx === cfg.ranks.length - 1) CT.sedia(s, s.player.rankIdx, true);   // mempertahankan: kempen dibuka automatik
   EL.proses(s, rng);
+  MS.buka(s);
 }

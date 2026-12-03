@@ -2,6 +2,7 @@
 import { PARTIES } from "../data/parties.js";
 import { senaraiTindakan, senaraiKempen, getActiveEngine } from "../engines/engineRouter.js";
 import * as CT from "../core/contest.js";
+import { kadMesyuarat } from "./mesyuarat.js";
 import * as EL from "../core/election.js";
 import { t, L, bulanNama } from "../i18n/i18n.js";
 import { esc } from "./util.js";
@@ -139,7 +140,7 @@ function teksKesan(e, cfg) {
   return Object.keys(nm).filter(k => e[k]).map(k => t("kesan.n", { t: e[k] > 0 ? "+" : "−", n: Math.abs(e[k]), nama: nm[k] })).join(" · ");
 }
 
-export function renderParty(s) {
+export function renderParty(s, ui = {}) {
   const cfg = PARTIES[s.player.partyId], pi = s.partyInternal, R = getActiveEngine().REFILL;
   const aksi = senaraiTindakan(s).map(a => `
     <div class="act">
@@ -150,7 +151,7 @@ export function renderParty(s) {
       ${a.sebab ? `<small class="why">${esc(t(a.sebab, { nama: a.sebab === "sebab.primary" ? cfg.primaryCurrencyLabel : cfg.secondaryCurrencyLabel }))}</small>` : ""}
     </div>`).join("");
   const larang = cfg.lockedActions.length ? t("larang.tajuk", { senarai: cfg.lockedActions.map(x => t(`larang.${x}`)).join(" · ") }) : t("larang.tiada");
-  document.getElementById("panel-parti").innerHTML = `
+  document.getElementById("panel-parti").innerHTML = `${kadMesyuarat(s, ui)}
     <section class="card">
       <div class="row"><b style="color:${cfg.color}">${cfg.shortName} · ${t(`enjin.${cfg.baseEngine}`)}</b><span class="stat-pill">${t("party.kedudukan")} <strong>${pi.internalStanding}</strong></span></div>
       ${kadPemilihan(s, cfg)}
